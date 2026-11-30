@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Phase 4 adds explicit JSON export/import; Android Auto Backup is left default. -->
+</full-backup-content>

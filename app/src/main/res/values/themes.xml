@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose Material3 applies its own color scheme; this is just a plain window base. -->
+    <style name="Theme.DamDrop" parent="@android:style/Theme.Material.NoActionBar" />
+</resources>

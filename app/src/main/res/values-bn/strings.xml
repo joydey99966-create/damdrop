@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DamDrop</string>
+
+    <!-- Home / product list -->
+    <string name="home_title">DamDrop</string>
+    <string name="empty_title">এখনও কোনো পণ্য নেই</string>
+    <string name="empty_subtitle">দাম ট্র্যাক করতে একটি পণ্যের লিঙ্ক পেস্ট করুন।</string>
+    <string name="add_product">পণ্য যোগ করুন</string>
+    <string name="search_hint">পণ্য খুঁজুন</string>
+    <string name="no_search_results">আপনার অনুসন্ধানের সাথে কোনো পণ্য মেলেনি।</string>
+    <string name="current_price">বর্তমান দাম</string>
+    <string name="lowest_seen">সর্বনিম্ন দাম</string>
+    <string name="shop">দোকান</string>
+    <string name="last_checked">সর্বশেষ যাচাই</string>
+    <string name="last_checked_never">এখনও যাচাই হয়নি</string>
+    <string name="delete">মুছে ফেলুন</string>
+    <string name="delete_confirm_title">পণ্য মুছবেন?</string>
+    <string name="delete_confirm_message">এটি পণ্য ও সংরক্ষিত দামের ইতিহাস মুছে ফেলবে। এটি আর ফেরানো যাবে না।</string>
+    <string name="sort_label">সাজান</string>
+    <string name="sort_newest">নতুন</string>
+    <string name="sort_biggest_drop">সর্ববৃহৎ কমা</string>
+    <string name="sort_lowest_price">সর্বনিম্ন দাম</string>
+    <string name="open_in_shop">দোকানে খুলুন</string>
+    <string name="back">পেছনে</string>
+    <string name="cancel">বাতিল</string>
+    <string name="confirm">নিশ্চিত করুন</string>
+    <string name="save">সংরক্ষণ</string>
+
+    <!-- Add product -->
+    <string name="add_product_title">পণ্য যোগ করুন</string>
+    <string name="paste_link_hint">পণ্যের লিঙ্ক পেস্ট করুন</string>
+    <string name="open_page">পেজ খুলুন</string>
+    <string name="invalid_link">সঠিক http:// বা https:// লিঙ্ক দিন।</string>
+    <string name="tap_price_instruction">দামের ওপর ট্যাপ করুন · Tap on the price</string>
+    <string name="loading_page">পেজ লোড হচ্ছে…</string>
+    <string name="page_load_error">এই পেজ লোড করা যায়নি। লিঙ্ক ও ইন্টারনেট যাচাই করুন।</string>
+    <string name="no_price_found">এই অংশে দাম পাওয়া যায়নি। দামের ওপর ট্যাপ করুন।</string>
+    <string name="parsed_price">শনাক্ত দাম</string>
+    <string name="product_name">পণ্যের নাম</string>
+    <string name="selected_text">নির্বাচিত লেখা</string>
+    <string name="struck_through_warning">এটি কাটা (মূল) দাম মনে হচ্ছে। আসল বিক্রয় দামের ওপর ট্যাপ করুন।</string>
+    <string name="select_price_title">দাম নিশ্চিত করুন</string>
+
+    <!-- Product detail -->
+    <string name="detail_title">পণ্য</string>
+    <string name="history_title">দামের ইতিহাস</string>
+    <string name="no_history">এখনও দামের ইতিহাস নেই।</string>
+    <string name="product_link">পণ্যের লিঙ্ক</string>
+    <string name="not_available">পাওয়া যায়নি</string>
+
+    <!-- Phase 2: background checks + notifications -->
+    <string name="check_now">এখন যাচাই করুন</string>
+    <string name="checking">যাচাই হচ্ছে…</string>
+    <string name="last_checked_never_short">এখনও যাচাই হয়নি</string>
+    <string name="check_failed">দাম পড়া যায়নি — আবার সিলেক্ট করুন</string>
+    <string name="reselect_price">আবার দাম সিলেক্ট করুন</string>
+    <string name="status_out_of_stock">স্টক নেই</string>
+    <string name="status_check_failed">যাচাই ব্যর্থ</string>
+
+    <string name="notif_channel_name">দামের সতর্কতা</string>
+    <string name="notif_channel_desc">ট্র্যাক করা দাম কমলে, বাড়লে বা আপনার টার্গেটে পৌঁছালে বিজ্ঞপ্তি।</string>
+    <string name="notif_drop_title">দাম কমেছে</string>
+    <string name="notif_drop_text">%1$s (%2$s): %3$s → %4$s</string>
+    <string name="notif_rise_title">দাম বেড়েছে</string>
+    <string name="notif_rise_text">%1$s (%2$s): %3$s → %4$s</string>
+    <string name="notif_target_title">টার্গেট দামে পৌঁছেছে</string>
+    <string name="notif_target_text">%1$s (%2$s): এখন %3$s, আপনার টার্গেট %4$s-এর সমান বা কম</string>
+    <string name="notif_out_of_stock_title">স্টক নেই</string>
+    <string name="notif_out_of_stock_text">%1$s (%2$s) স্টকে নেই</string>
+    <string name="notif_reselect_title">আবার দাম সিলেক্ট করুন</string>
+    <string name="notif_reselect_text">%1$s (%2$s)-এর দাম পড়া যায়নি। ট্যাপ করে আবার সিলেক্ট করুন।</string>
+
+    <!-- Settings: battery -->
+    <string name="settings_title">সেটিংস</string>
+    <string name="battery_title">ব্যাকগ্রাউন্ড যাচাই ও ব্যাটারি</string>
+    <string name="battery_explanation">ব্যাটারি বাঁচাতে Android ব্যাকগ্রাউন্ড দাম-যাচাই বিলম্ব করতে পারে। আমরা সবসময় আসল সর্বশেষ-যাচাই সময় দেখাই, তবে প্রতি ১৫ মিনিটে যাচাইয়ের জন্য এই অ্যাপকে ব্যাটারি-অপ্টিমাইজ না করতে Android-কে অনুরোধ করতে পারেন।</string>
+    <string name="battery_status_optimized">DamDrop-এর জন্য ব্যাটারি অপ্টিমাইজেশন চালু আছে (যাচাই বিলম্ব হতে পারে)।</string>
+    <string name="battery_status_not_optimized">DamDrop ব্যাটারি অপ্টিমাইজেশন থেকে মুক্ত।</string>
+    <string name="battery_request_button">ব্যাটারি-অপ্টিমাইজেশন মুক্তি চাই</string>
+    <string name="battery_open_settings">ব্যাটারি সেটিংস খুলুন</string>
+
+    <!-- Phase 3: history chart + alert settings -->
+    <string name="chart_title">দামের চার্ট</string>
+    <string name="chart_range_30d">৩০ দিন</string>
+    <string name="chart_range_3m">৩ মাস</string>
+    <string name="chart_range_1y">১ বছর</string>
+    <string name="chart_thin_data">আরও ডেটা জমলে চার্ট পূর্ণ হবে</string>
+    <string name="chart_currency_warning">যাচাইয়ের মধ্যে মুদ্রা বদলেছে — বিভ্রান্তিকর লাইন এড়াতে চার্ট দেখানো হচ্ছে না</string>
+    <string name="chart_current">বর্তমান %1$s</string>
+    <string name="chart_low_marker">সর্বনিম্ন %1$s</string>
+    <string name="chart_high_marker">সর্বোচ্চ %1$s</string>
+
+    <string name="summary_lowest">সর্বনিম্ন দাম</string>
+    <string name="summary_highest">সর্বোচ্চ দাম</string>
+    <string name="summary_average">গড় দাম</string>
+    <string name="summary_on">%1$s তারিখে</string>
+
+    <string name="history_row_change">আগের চেয়ে %1$s</string>
+    <string name="history_status_failed">দাম পড়া যায়নি</string>
+    <string name="history_status_out_of_stock">স্টক ছিল না</string>
+
+    <string name="alert_settings_title">সতর্কতা ও যাচাই</string>
+    <string name="drop_alert">দাম কমার সতর্কতা</string>
+    <string name="rise_alert">দাম বাড়ার সতর্কতা</string>
+    <string name="target_price">টার্গেট দাম</string>
+    <string name="target_alert">টার্গেট সতর্কতা</string>
+    <string name="threshold">সতর্কতার সীমা</string>
+    <string name="threshold_percent" formatted="false">কমা/বৃদ্ধি %</string>
+    <string name="threshold_amount">অথবা অর্থ (%1$s)</string>
+    <string name="check_interval">যাচাইয়ের সময়</string>
+    <string name="interval_15m">১৫ মিনিট</string>
+    <string name="interval_1h">১ ঘণ্টা</string>
+    <string name="interval_6h">৬ ঘণ্টা</string>
+    <string name="saved">সংরক্ষিত হয়েছে</string>
+    <string name="change_since_last_check">গত যাচাইয়ের পর থেকে</string>
+    <string name="threshold_amount_plain">অথবা অর্থ</string>
+
+    <!-- Phase 4: widget, backup, full settings, about -->
+    <string name="widget_title">DamDrop দাম</string>
+    <string name="widget_description">ট্র্যাক করা পণ্য ও বর্তমান দাম।</string>
+    <string name="widget_empty">কোনো প্রোডাক্ট ট্র্যাক করা হয়নি</string>
+    <string name="widget_add_product">পণ্য যোগ করুন</string>
+
+    <string name="settings_language">ভাষা</string>
+    <string name="language_system">সিস্টেম</string>
+    <string name="language_english">ইংরেজি</string>
+    <string name="language_bangla">বাংলা</string>
+    <string name="settings_theme">থিম</string>
+    <string name="theme_system">সিস্টেম</string>
+    <string name="theme_light">হালকা</string>
+    <string name="theme_dark">অন্ধকার</string>
+    <string name="settings_defaults">নতুন পণ্যের জন্য ডিফল্ট</string>
+    <string name="settings_backup">ব্যাকআপ</string>
+    <string name="export_backup">ব্যাকআপ রপ্তানি (JSON)</string>
+    <string name="import_backup">ব্যাকআপ আমদানি</string>
+    <string name="export_done">ব্যাকআপ রপ্তানি হয়েছে</string>
+    <string name="import_done">%1$d পণ্য, %2$d দাম-পয়েন্ট ফিরিয়ে আনা হয়েছে (%3$d ডুপ্লিকেট এড়ানো)</string>
+    <string name="import_error">অবৈধ ব্যাকআপ বা ফাইল ত্রুটি — কিছু বদলানো হয়নি</string>
+    <string name="import_mode_title">বিদ্যমান ডেটা আছে</string>
+    <string name="import_mode_text">সব ডেটা বদলাবে, নাকি একত্রিত করে একই লিঙ্কের পণ্য এড়িয়ে যাবে?</string>
+    <string name="import_replace">সব বদলান</string>
+    <string name="import_merge">একত্রিত করুন (ডুপ্লিকেট এড়ান)</string>
+    <string name="about_title">সম্পর্কে</string>
+    <string name="about_version">সংস্করণ %1$s</string>
+    <string name="about_text">ব্যক্তিগত ব্যবহারের জন্য — কোনো অ্যাকাউন্ট নেই, কোনো সার্ভার নেই, ডেটা আপনার ফোনেই থাকে।</string>
+    <string name="retry">আবার চেষ্টা করুন</string>
+</resources>

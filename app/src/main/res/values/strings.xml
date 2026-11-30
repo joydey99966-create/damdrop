@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DamDrop</string>
+
+    <!-- Home / product list -->
+    <string name="home_title">DamDrop</string>
+    <string name="empty_title">No products yet</string>
+    <string name="empty_subtitle">Paste a product link to start tracking its price.</string>
+    <string name="add_product">Add product</string>
+    <string name="search_hint">Search products</string>
+    <string name="no_search_results">No products match your search.</string>
+    <string name="current_price">Current price</string>
+    <string name="lowest_seen">Lowest seen</string>
+    <string name="shop">Shop</string>
+    <string name="last_checked">Last checked</string>
+    <string name="last_checked_never">Not checked yet</string>
+    <string name="delete">Delete</string>
+    <string name="delete_confirm_title">Delete product?</string>
+    <string name="delete_confirm_message">This removes the product and its saved price history. This cannot be undone.</string>
+    <string name="sort_label">Sort</string>
+    <string name="sort_newest">Newest</string>
+    <string name="sort_biggest_drop">Biggest drop</string>
+    <string name="sort_lowest_price">Lowest price</string>
+    <string name="open_in_shop">Open in shop</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="confirm">Confirm</string>
+    <string name="save">Save</string>
+
+    <!-- Add product -->
+    <string name="add_product_title">Add product</string>
+    <string name="paste_link_hint">Paste product link</string>
+    <string name="open_page">Open page</string>
+    <string name="invalid_link">Enter a valid http:// or https:// link.</string>
+    <string name="tap_price_instruction">দামের ওপর ট্যাপ করুন · Tap on the price</string>
+    <string name="loading_page">Loading page…</string>
+    <string name="page_load_error">Could not load this page. Check the link and your internet.</string>
+    <string name="no_price_found">No price found in this element. Tap on the price.</string>
+    <string name="parsed_price">Detected price</string>
+    <string name="product_name">Product name</string>
+    <string name="selected_text">Selected text</string>
+    <string name="struck_through_warning">This looks like a struck-through (original) price. Please tap the actual selling price.</string>
+    <string name="select_price_title">Confirm price</string>
+
+    <!-- Product detail -->
+    <string name="detail_title">Product</string>
+    <string name="history_title">Price history</string>
+    <string name="no_history">No price history recorded yet.</string>
+    <string name="product_link">Product link</string>
+    <string name="not_available">Not available</string>
+
+    <!-- Phase 2: background checks + notifications -->
+    <string name="check_now">Check now</string>
+    <string name="checking">Checking…</string>
+    <string name="last_checked_never_short">Not checked yet</string>
+    <string name="check_failed">Price could not be read — re-select the price</string>
+    <string name="reselect_price">Re-select price</string>
+    <string name="status_out_of_stock">Out of stock</string>
+    <string name="status_check_failed">Check failed</string>
+
+    <string name="notif_channel_name">Price alerts</string>
+    <string name="notif_channel_desc">Notifications when a tracked price drops, rises, or hits your target.</string>
+    <string name="notif_drop_title">Price dropped</string>
+    <string name="notif_drop_text">%1$s (%2$s): %3$s → %4$s</string>
+    <string name="notif_rise_title">Price rose</string>
+    <string name="notif_rise_text">%1$s (%2$s): %3$s → %4$s</string>
+    <string name="notif_target_title">Target price reached</string>
+    <string name="notif_target_text">%1$s (%2$s): now %3$s, at or below your target %4$s</string>
+    <string name="notif_out_of_stock_title">Out of stock</string>
+    <string name="notif_out_of_stock_text">%1$s (%2$s) is out of stock</string>
+    <string name="notif_reselect_title">Re-select price</string>
+    <string name="notif_reselect_text">Couldn\'t read the price for %1$s (%2$s). Tap to re-select.</string>
+
+    <!-- Settings: battery -->
+    <string name="settings_title">Settings</string>
+    <string name="battery_title">Background checks &amp; battery</string>
+    <string name="battery_explanation">Android may delay background price checks to save battery. We always show the real last-checked time, but for checks every 15 minutes you can ask Android not to optimize this app.</string>
+    <string name="battery_status_optimized">Battery optimization is on for DamDrop (checks may be delayed).</string>
+    <string name="battery_status_not_optimized">DamDrop is exempt from battery optimization.</string>
+    <string name="battery_request_button">Request battery-optimization exemption</string>
+    <string name="battery_open_settings">Open battery settings</string>
+
+    <!-- Phase 3: history chart + alert settings -->
+    <string name="chart_title">Price chart</string>
+    <string name="chart_range_30d">30 days</string>
+    <string name="chart_range_3m">3 months</string>
+    <string name="chart_range_1y">1 year</string>
+    <string name="chart_thin_data">Chart fills up as more checks run</string>
+    <string name="chart_currency_warning">Currency changed between checks — chart hidden to avoid a misleading line</string>
+    <string name="chart_current">Current %1$s</string>
+    <string name="chart_low_marker">Low %1$s</string>
+    <string name="chart_high_marker">High %1$s</string>
+
+    <string name="summary_lowest">Lowest ever</string>
+    <string name="summary_highest">Highest ever</string>
+    <string name="summary_average">Average</string>
+    <string name="summary_on">on %1$s</string>
+
+    <string name="history_row_change">%1$s vs previous</string>
+    <string name="history_status_failed">Price could not be read</string>
+    <string name="history_status_out_of_stock">Was out of stock</string>
+
+    <string name="alert_settings_title">Alerts &amp; checks</string>
+    <string name="drop_alert">Drop alert</string>
+    <string name="rise_alert">Rise alert</string>
+    <string name="target_price">Target price</string>
+    <string name="target_alert">Target alert</string>
+    <string name="threshold">Alert threshold</string>
+    <string name="threshold_percent" formatted="false">Drop/rise %</string>
+    <string name="threshold_amount">or amount (%1$s)</string>
+    <string name="check_interval">Check interval</string>
+    <string name="interval_15m">15 min</string>
+    <string name="interval_1h">1 hour</string>
+    <string name="interval_6h">6 hours</string>
+    <string name="saved">Saved</string>
+    <string name="change_since_last_check">Since last check</string>
+    <string name="threshold_amount_plain">Or amount</string>
+
+    <!-- Phase 4: widget, backup, full settings, about -->
+    <string name="widget_title">DamDrop prices</string>
+    <string name="widget_description">Tracked products with current prices and change.</string>
+    <string name="widget_empty">No products tracked yet</string>
+    <string name="widget_add_product">Add product</string>
+
+    <string name="settings_language">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_english">English</string>
+    <string name="language_bangla">Bangla</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_defaults">Defaults for new products</string>
+    <string name="settings_backup">Backup</string>
+    <string name="export_backup">Export backup (JSON)</string>
+    <string name="import_backup">Import backup</string>
+    <string name="export_done">Backup exported</string>
+    <string name="import_done">Restored %1$d products, %2$d price points (%3$d duplicates skipped)</string>
+    <string name="import_error">Invalid backup or file error — nothing changed</string>
+    <string name="import_mode_title">Existing data found</string>
+    <string name="import_mode_text">Replace all data, or merge and skip products whose URL already exists?</string>
+    <string name="import_replace">Replace all</string>
+    <string name="import_merge">Merge (skip duplicates)</string>
+    <string name="about_title">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_text">Made for personal use — no account, no server, data stays on your phone.</string>
+    <string name="retry">Retry</string>
+</resources>

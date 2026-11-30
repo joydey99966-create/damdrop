@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget colors (night) — same teal accent, no gradients. -->
+    <color name="widget_background">#161D1C</color>
+    <color name="widget_text">#E0E3E1</color>
+    <color name="widget_secondary">#BFC9C6</color>
+    <color name="widget_accent">#4DB6AC</color>
+    <color name="widget_green">#81C784</color>
+    <color name="widget_red">#EF9A9A</color>
+</resources>
