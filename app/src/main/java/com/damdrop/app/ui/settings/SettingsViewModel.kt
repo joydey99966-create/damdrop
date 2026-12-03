@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.damdrop.app.Constants
 import com.damdrop.app.Prefs
 import com.damdrop.app.data.BackupRepository
+import com.damdrop.app.data.BlockedCouponCode
 import com.damdrop.app.data.ImportMode
 import com.damdrop.app.data.ImportResult
 import com.damdrop.app.data.ProductRepository
@@ -37,6 +38,8 @@ data class SettingsUiState(
     /** Next enabled sale event + days until it (null when none). */
     val nextSale: Pair<SaleEvent, Int>? = null,
     val trackingCount: Int = 0,
+    /** Blocked coupon codes (audit #10 B5 — the unblock UI lives here). */
+    val blockedCodes: List<BlockedCouponCode> = emptyList(),
 )
 
 /**
@@ -90,9 +93,25 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         refreshSaleEvents()
+        refreshBlockedCodes()
         viewModelScope.launch {
             val tracking = repository.getAllProductsOnce().count { p -> p.status == Constants.STATUS_TRACKING }
             _state.update { it.copy(trackingCount = tracking) }
+        }
+    }
+
+    private fun refreshBlockedCodes() {
+        viewModelScope.launch {
+            val blocked = runCatching { repository.getBlockedCouponCodes() }.getOrNull() ?: emptyList()
+            _state.update { it.copy(blockedCodes = blocked) }
+        }
+    }
+
+    /** Unblock one coupon code (audit #10 B5 — field plan §2.14 step). */
+    fun unblockCouponCode(shop: String, code: String) {
+        viewModelScope.launch {
+            repository.unblockCouponCode(shop, code)
+            refreshBlockedCodes()
         }
     }
 

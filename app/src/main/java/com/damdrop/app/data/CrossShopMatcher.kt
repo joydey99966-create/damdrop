@@ -13,9 +13,13 @@ import kotlin.math.max
  * 1. Title similarity ≥ 0.85 (token overlap + Jaro-Winkler, combined
  *    50/50, OR canonical-token F1 — the spellings "8/128GB" and
  *    "8GB, 128GB" fold to the same tokens) AND the brand token and every
- *    main model token of the tracked title are present in the candidate title.
+ *    main model token of the tracked title are present in the candidate title,
+ *    AND every key token of the candidate title is present in the tracked
+ *    title (audit #9 E9: "Galaxy Watch 6 Classic" is a different model
+ *    from "Galaxy Watch 6", not a match for it).
  * 2. Variant agreement: storage / RAM / colour / size stated on both sides
  *    must agree; a variant stated on one side only needs similarity ≥ 0.90.
+ *    Colours compare as phrases/sets ("Midnight Black" ≡ "Black", E11).
  * 3. Price plausible: same currency only (never compare ৳ with $) and the
  *    candidate price within 50–200% of the tracked price.
  */
@@ -124,7 +128,8 @@ object CrossShopMatcher {
     private data class Variants(
         val ramGb: Int?,
         val storageGb: Int?,
-        val colour: String?,
+        /** All colour words in the title ("Midnight Black" -> {midnight, black}, E11). */
+        val colours: Set<String>,
         val screenInch: Double?,
         val clothingSize: String?,
         /** Tokens consumed by a variant (e.g. "8" and "128gb" from "8/128GB"). */
@@ -167,23 +172,38 @@ object CrossShopMatcher {
         }
         val tbMatch = Regex("(\\d+)\\s*tb").find(norm)
         if (tbMatch != null) {
-            storageGb = (tbMatch.groupValues[1].toIntOrNull() ?: 0) * 1024
+            // E24: a TB drive must not overwrite a GB drive ("512GB SSD + 1TB HDD"
+            // keeps 512 GB of storage); TB only fills an empty storage slot.
+            if (storageGb == null) {
+                storageGb = (tbMatch.groupValues[1].toIntOrNull() ?: 0) * 1024
+            }
             variantTokens += tbMatch.groupValues[1] + "tb"
         }
 
-        val colour = toks.firstOrNull { it in COLOURS }
-        if (colour != null) variantTokens += colour
-        val screenMatch = Regex("(\\d+(\\.\\d+)?)\\s*(inch|inches)").find(norm)
+        // E11: colours are a *phrase*, not one token — "Midnight Black" is one
+        // colour, and "Black" alone is the same colour, not a different one.
+        val colours = toks.filter { it in COLOURS }.toSet()
+        if (colours.isNotEmpty()) variantTokens += colours
+        // E10: the screen-size regex runs on the RAW title (lowercased), because
+        // normalize() strips the decimal point ("6.5 inch" -> "6 5 inch") and the
+        // old regex then read 5.0". A decimal number is also a variant token even
+        // without the word "inch" ("6.5" alone is still a screen size, never a
+        // model token) — this is what keeps the E9 reverse check from rejecting
+        // "6.5 inch" vs "6.5".
+        val rawLower = title.lowercase(Locale.ROOT)
+        val screenMatch = Regex("(\\d+(\\.\\d+)?)[\\s-]*(inch|inches)").find(rawLower)
         val screenInch = screenMatch?.groupValues?.get(1)?.toDoubleOrNull()
         if (screenMatch != null) {
-            // "6.5 inch" normalises to tokens "6" and "5": both are variant tokens.
             variantTokens += screenMatch.groupValues[1].split(".")
+        }
+        for (decimal in Regex("\\d+\\.\\d+").findAll(rawLower)) {
+            variantTokens += decimal.value.split(".")
         }
         val clothingSize =
             if (toks.any { it in APPAREL_WORDS }) toks.firstOrNull { it in CLOTHING_SIZES } else null
         if (clothingSize != null) variantTokens += clothingSize
 
-        return Variants(ramGb, storageGb, colour, screenInch, clothingSize, variantTokens)
+        return Variants(ramGb, storageGb, colours, screenInch, clothingSize, variantTokens)
     }
 
     /** Token F1 (Dice) on two token sets: 2*|A∩B| / (|A|+|B|). */
@@ -233,6 +253,9 @@ object CrossShopMatcher {
                 token !in variantTokens
         }
     }
+
+    /** Brand-alias tokens fold to one "brand" token for the reverse model check (E9). */
+    private fun foldAlias(token: String): String = if (token in ALIAS_TOKENS) "brand" else token
 
     /** BDT/Tk/৳ → ৳, USD/$ → $, INR/Rs/₹ → ₹; anything else lowercased. */
     fun normalizeCurrency(currency: String): String = when (currency.trim().lowercase()) {
@@ -300,6 +323,14 @@ object CrossShopMatcher {
                     BRAND_ALIASES.any { group -> brand in group && group.any { it in candidateTokens } }
                 if (!brandOk) continue
                 if (modelTokens.any { it !in candidateTokens }) continue
+                // E9 (audit #9): the reverse direction too — every candidate key
+                // token (alias-folded, so "Xiaomi" folds to the same "brand" as
+                // tracked "Redmi") must be present in the tracked title, or the
+                // candidate is a *different model* ("Galaxy Watch 6 Classic",
+                // "Redmi Note 14 Pro Max") that merely contains the tracked one.
+                val candidateKeys = keyTokens(candidate.title)
+                val trackedKeySet = trackedKeys.map(::foldAlias).toSet()
+                if (candidateKeys.any { foldAlias(it) !in trackedKeySet }) continue
             } else if (similarity < ONE_SIDED_VARIANT_MIN_SIMILARITY) {
                 // No key tokens to check: demand the higher bar.
                 continue
@@ -307,13 +338,19 @@ object CrossShopMatcher {
 
             // Check 2 — variants must agree; one-sided needs ≥ 0.90.
             val candidateVariants = extractVariants(candidate.title)
+            // E11: colours agree when one side's set contains the other's
+            // ("Midnight Black" vs "Black"); they differ only when neither
+            // contains the other ("Black" vs "Blue").
+            val colourDiffers =
+                trackedVariants.colours.isNotEmpty() && candidateVariants.colours.isNotEmpty() &&
+                    !trackedVariants.colours.containsAll(candidateVariants.colours) &&
+                    !candidateVariants.colours.containsAll(trackedVariants.colours)
             val variantDiffers =
                 (trackedVariants.ramGb != null && candidateVariants.ramGb != null &&
                     trackedVariants.ramGb != candidateVariants.ramGb) ||
                     (trackedVariants.storageGb != null && candidateVariants.storageGb != null &&
                         trackedVariants.storageGb != candidateVariants.storageGb) ||
-                    (trackedVariants.colour != null && candidateVariants.colour != null &&
-                        trackedVariants.colour != candidateVariants.colour) ||
+                    colourDiffers ||
                     (trackedVariants.screenInch != null && candidateVariants.screenInch != null &&
                         trackedVariants.screenInch != candidateVariants.screenInch) ||
                     (trackedVariants.clothingSize != null && candidateVariants.clothingSize != null &&
@@ -322,7 +359,7 @@ object CrossShopMatcher {
             val oneSidedVariant =
                 (trackedVariants.ramGb == null) != (candidateVariants.ramGb == null) ||
                     (trackedVariants.storageGb == null) != (candidateVariants.storageGb == null) ||
-                    (trackedVariants.colour == null) != (candidateVariants.colour == null) ||
+                    (trackedVariants.colours.isEmpty()) != (candidateVariants.colours.isEmpty()) ||
                     (trackedVariants.screenInch == null) != (candidateVariants.screenInch == null) ||
                     (trackedVariants.clothingSize == null) != (candidateVariants.clothingSize == null)
             if (oneSidedVariant && similarity < ONE_SIDED_VARIANT_MIN_SIMILARITY) continue

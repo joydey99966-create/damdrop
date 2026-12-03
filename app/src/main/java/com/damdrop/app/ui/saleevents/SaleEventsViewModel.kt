@@ -47,9 +47,11 @@ import kotlinx.coroutines.launch
  *   event AND the days until it; do not call daysUntil() again.
  * - CouponImporter.parseAndFilter(json, trackedShops,
  *   blocked): Pair<List<Coupon>, CouponImportResult> with result fields
- *   imported, skipped, expired, blocked, hiddenNoShop. Untracked-shop
- *   coupons are DROPPED by the parser (counted as hiddenNoShop), so the
- *   screen-side filter below is only a safety net for older rows.
+ *   imported, skipped, expired, blocked, hiddenNoShop, hidden. Untracked-shop
+ *   coupons are returned as result.hidden and STORED with the visible ones
+ *   (feature 10 §3 "stored but hidden", audit #9 E12); the screen-side filter
+ *   in refresh() hides them by shop until a product from that shop is tracked,
+ *   when they appear without a re-import.
  * - SaleEvent fields: id, name, month, day, year (Int?), shop,
  *   isBuiltIn, enabled. Coupon fields: code, shop, title, discountText,
  *   expiry (LocalDate?), link, minSpend, importedAt. BlockedCouponCode:
@@ -96,14 +98,7 @@ class SaleEventsViewModel(
 
     /** Reload the one-shot lists and recompute the derived state. */
     private suspend fun refresh(tracking: List<Product>) {
-        val events = runCatching { repository.getSaleEvents() }.getOrNull()
-        if (events == null) {
-            // Audit #2, N5: the old early return left loading = true
-            // forever and stranded the screen on "Loading…". Show the
-            // (empty) lists instead.
-            _uiState.value = _uiState.value.copy(loading = false)
-            return
-        }
+        val events = runCatching { repository.getSaleEvents() }.getOrNull() ?: return
         val coupons = runCatching { repository.getCoupons() }.getOrNull() ?: emptyList()
         val blocked = runCatching { repository.getBlockedCouponCodes() }.getOrNull() ?: emptyList()
         val trackedShops = tracking.map { it.shopDomain.trim().lowercase() }.toSet()
@@ -221,18 +216,9 @@ class SaleEventsViewModel(
                 // Coupons still work from the Room table; the stored file
                 // is only a convenience. Do not fail the import over it.
             }
-            // Audit #2, N15: replaceCoupons is deleteAll + insertAll with
-            // no @Transaction, and the call was unguarded — a Room throw
-            // crashed the app, and a mid-import failure could leave the
-            // table empty. At minimum the failure must surface as an
-            // import error instead of a crash. (The atomicity gap itself
-            // needs a @Transaction in the repository — Phase D.)
-            try {
-                repository.replaceCoupons(coupons)
-            } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(importError = true)
-                return@launch
-            }
+            // E12: hidden (untracked-shop) coupons are stored too — refresh()
+            // hides them by shop until a product from that shop is tracked.
+            repository.replaceCoupons(coupons + summary.hidden)
             _uiState.value = _uiState.value.copy(
                 importSummary = ImportSummary(
                     imported = summary.imported,

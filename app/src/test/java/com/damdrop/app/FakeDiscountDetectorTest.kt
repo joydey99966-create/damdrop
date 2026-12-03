@@ -79,4 +79,14 @@ class FakeDiscountDetectorTest {
         assertEquals(0.0, result.realDiscountPercent!!, 0.001)
         assertFalse(result.unverifiedOriginal)
     }
+
+    @Test fun `E6 one point in the baseline window is NOT_ENOUGH_DATA`() {
+        // One check 20 days ago, then 3 checks in the last week: span and count
+        // pass the gates, but the baseline is a single point — it must never
+        // fire CONFIRMED_FAKE (audit #9 E6; without the fix this is CONFIRMED_FAKE).
+        val history = points(20 to 45_000.0, 6 to 45_000.0, 3 to 60_000.0, 0 to 45_000.0)
+        val result = FakeDiscountDetector.detect(history, current = 45_000.0, now = now)
+        assertEquals(FakeDiscountVerdict.NOT_ENOUGH_DATA, result.verdict)
+        assertNull(result.baseline)
+    }
 }

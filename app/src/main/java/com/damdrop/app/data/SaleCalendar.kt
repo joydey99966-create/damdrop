@@ -85,8 +85,8 @@ object SaleCalendar {
 
     /**
      * Built-in events. Daraz 9.9 / 10.10 / 11.11 / 12.12, Pohela Boishakh
-     * (14 Apr), Black Friday (computed per year), and the approximate Eid
-     * sale dates for 2026 and 2027 (fixed-year, user-editable). All
+     * (14 Apr), Black Friday (computed per year), and the Eid sale dates
+     * for 2026 (verified) and 2027 (tentative) (fixed-year, user-editable). All
      * `isBuiltIn = true`, enabled. Stable ids 1–10.
      */
     fun defaultEvents(): List<SaleEvent> {
@@ -98,9 +98,9 @@ object SaleCalendar {
             SaleEvent(id = 4, name = "Daraz 12.12", month = 12, day = 12, year = null, shop = "Daraz", isBuiltIn = true, enabled = true),
             SaleEvent(id = 5, name = "Pohela Boishakh Sale", month = 4, day = 14, year = null, shop = "All shops", isBuiltIn = true, enabled = true),
             SaleEvent(id = 6, name = "Black Friday", month = 11, day = blackFriday(thisYear).dayOfMonth, year = null, shop = "All shops", isBuiltIn = true, enabled = true),
-            SaleEvent(id = 7, name = "Eid-ul-Fitr Sale", month = 3, day = 20, year = 2026, shop = "All shops", isBuiltIn = true, enabled = true),
+            SaleEvent(id = 7, name = "Eid-ul-Fitr Sale", month = 3, day = 21, year = 2026, shop = "All shops", isBuiltIn = true, enabled = true),
             SaleEvent(id = 8, name = "Eid-ul-Fitr Sale", month = 3, day = 10, year = 2027, shop = "All shops", isBuiltIn = true, enabled = true),
-            SaleEvent(id = 9, name = "Eid-ul-Adha Sale", month = 5, day = 27, year = 2026, shop = "All shops", isBuiltIn = true, enabled = true),
+            SaleEvent(id = 9, name = "Eid-ul-Adha Sale", month = 5, day = 28, year = 2026, shop = "All shops", isBuiltIn = true, enabled = true),
             SaleEvent(id = 10, name = "Eid-ul-Adha Sale", month = 5, day = 16, year = 2027, shop = "All shops", isBuiltIn = true, enabled = true),
         )
     }

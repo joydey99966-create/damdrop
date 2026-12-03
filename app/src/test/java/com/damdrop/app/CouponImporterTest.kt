@@ -43,6 +43,38 @@ class CouponImporterTest {
         assertTrue(coupons.isEmpty())
         assertEquals(0, result.imported)
         assertEquals(1, result.hiddenNoShop)
+        // E12: the coupon is returned as hidden so the caller can store it —
+        // it appears if a product from that shop is tracked later.
+        assertEquals(1, result.hidden.size)
+        assertEquals("FRESH50", result.hidden[0].code)
+        assertEquals("Chaldal", result.hidden[0].shop)
+    }
+
+    @Test fun `E12 visible and hidden coupons are returned separately`() {
+        val json = """
+            [
+              {"shop": "Daraz", "code": "VISIBLE10", "title": "visible", "expiry": "2026-12-31"},
+              {"shop": "Chaldal", "code": "HIDDEN50", "title": "hidden", "expiry": "2026-12-31"}
+            ]
+        """.trimIndent()
+        val (coupons, result) = CouponImporter.parseAndFilter(json, tracked, today = today)
+        assertEquals(1, result.imported)
+        assertEquals(1, result.hiddenNoShop)
+        assertEquals("VISIBLE10", coupons[0].code)
+        assertEquals(1, result.hidden.size)
+        assertEquals("HIDDEN50", result.hidden[0].code)
+    }
+
+    @Test fun `E19 dedupe tie keeps the first entry`() {
+        val json = """
+            [
+              {"shop": "Daraz", "code": "DUP10", "title": "first", "expiry": "2026-12-31"},
+              {"shop": "daraz", "code": "dup10", "title": "second", "expiry": "2026-12-31"}
+            ]
+        """.trimIndent()
+        val (coupons, result) = CouponImporter.parseAndFilter(json, tracked, today = today)
+        assertEquals(1, coupons.size)
+        assertEquals("first", coupons[0].title)
     }
 
     @Test fun `d entry without a code is skipped and no code is invented`() {

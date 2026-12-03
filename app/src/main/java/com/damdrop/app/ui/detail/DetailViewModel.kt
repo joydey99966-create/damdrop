@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.damdrop.app.Constants
+import com.damdrop.app.R
 import com.damdrop.app.data.AppDatabase
 import com.damdrop.app.data.CheckEvent
 import com.damdrop.app.data.Coupon
@@ -19,11 +20,16 @@ import com.damdrop.app.data.PriceStatsCalculator
 import com.damdrop.app.data.Product
 import com.damdrop.app.data.ProductRepository
 import com.damdrop.app.ui.share.DealCardData
+import java.time.LocalDate
 import com.damdrop.app.ui.share.DealCardPoint
 import com.damdrop.app.ui.share.ShareHelper
+import com.damdrop.app.worker.CheckOutcome
+import com.damdrop.app.worker.Notifications
 import com.damdrop.app.worker.PriceChecker
 import com.damdrop.app.worker.WorkScheduler
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -112,17 +118,42 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
     )
     private val _coupons = MutableStateFlow<List<Coupon>>(emptyList())
 
+    /**
+     * One-shot "check now" outcomes, surfaced to DetailScreen as a snackbar
+     * (audit F2). Emits string-resource ids; the screen resolves them.
+     * Nothing is emitted for OK / OUT_OF_STOCK (the detail already updates).
+     * tryEmit, not emit: a snackbar must never suspend the check coroutine
+     * if the screen is not collecting (worst case a rapid second message
+     * is dropped, which is harmless here).
+     */
+    private val _checkMessages = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    val checkMessages: SharedFlow<Int> = _checkMessages.asSharedFlow()
+
+    /** Which "check skipped" message fits this product (paused wins over wishlist). */
+    private fun skippedMessageRes(product: Product): Int =
+        if (product.paused) R.string.v4_check_skipped_paused else R.string.v4_check_skipped_wishlist
+
     /** Manual "Check now" — same logic as the background worker. */
     fun checkNow(productId: Long) {
         if (_checking.value) return
         viewModelScope.launch {
             val product = repository.getProduct(productId)
             // Guard (worker/notification audit, 3 Dec 2026): never check a
-            // paused product or a wishlist product.
-            if (product == null || product.paused || product.status != Constants.STATUS_TRACKING) return@launch
+            // paused product or a wishlist product. A skipped check is
+            // surfaced, not silent (audit F2); a failed check posts the
+            // existing failure notification.
+            if (product == null || product.paused || product.status != Constants.STATUS_TRACKING) {
+                if (product != null) _checkMessages.tryEmit(skippedMessageRes(product))
+                return@launch
+            }
             _checking.value = true
-            runCatching { PriceChecker.checkProduct(getApplication(), productId) }
+            val result = runCatching { PriceChecker.checkProduct(getApplication(), productId) }.getOrNull()
             _checking.value = false
+            when (result?.outcome) {
+                CheckOutcome.SKIPPED -> _checkMessages.tryEmit(skippedMessageRes(product))
+                CheckOutcome.FAILED, null -> Notifications.showCheckFailed(getApplication(), product)
+                CheckOutcome.OK, CheckOutcome.OUT_OF_STOCK -> { /* already handled */ }
+            }
         }
     }
 
@@ -140,28 +171,56 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
     ) {
         viewModelScope.launch {
             val p = repository.getProduct(productId) ?: return@launch
-            repository.updateProduct(
-                p.copy(
-                    alertDropEnabled = drop,
-                    alertRiseEnabled = rise,
-                    alertTargetEnabled = targetEnabled,
-                    targetPrice = targetPrice,
-                    thresholdPercent = thresholdPercent.coerceIn(0.0, 100.0),
-                    thresholdAbsolute = thresholdAbsolute.coerceAtLeast(0.0),
-                    intervalMinutes = when (intervalMinutes) {
-                        Constants.INTERVAL_1_HOUR -> Constants.INTERVAL_1_HOUR
-                        Constants.INTERVAL_6_HOURS -> Constants.INTERVAL_6_HOURS
-                        else -> Constants.INTERVAL_15_MIN
-                    },
-                    // changing target re-arms "first time reached"
-                    targetNotified = false,
-                ),
+            val current = p.currentPrice
+            // F1 fix (audit-worker-fix, 3 Dec 2026): a target set ABOVE the
+            // current price can never fire through the normal check path.
+            // AlertDecider only fires TARGET when the price just crossed
+            // down (prevPrice > targetPrice), and the add flow pre-fills
+            // currentPrice, so prevPrice is never null and already <= the
+            // target. When the newly saved target is already met, tell the
+            // user now instead of waiting for a crossing that will never
+            // come. The decider itself is untouched (option B).
+            val targetAlreadyMet = targetEnabled &&
+                targetPrice != null && current != null && current <= targetPrice
+            val fireTargetNow = targetAlreadyMet && !p.targetNotified
+            val saved = p.copy(
+                alertDropEnabled = drop,
+                alertRiseEnabled = rise,
+                alertTargetEnabled = targetEnabled && targetPrice != null,
+                targetPrice = targetPrice,
+                thresholdPercent = thresholdPercent.coerceIn(0.0, 100.0),
+                thresholdAbsolute = thresholdAbsolute.coerceAtLeast(0.0),
+                intervalMinutes = when (intervalMinutes) {
+                    Constants.INTERVAL_1_HOUR -> Constants.INTERVAL_1_HOUR
+                    Constants.INTERVAL_6_HOURS -> Constants.INTERVAL_6_HOURS
+                    else -> Constants.INTERVAL_15_MIN
+                },
+                // targetNotified now records "the saved target is already
+                // met and the user has been told": true when met (fired
+                // just now, or fired on an earlier save), false when not
+                // met — re-armed for a future crossing, as before.
+                targetNotified = targetAlreadyMet,
             )
+            repository.updateProduct(saved)
+            if (fireTargetNow && current != null && targetPrice != null) {
+                Notifications.notifyAlert(
+                    getApplication(),
+                    saved,
+                    AlertEvent(
+                        AlertType.TARGET,
+                        current,
+                        current,
+                        saved.currency,
+                        targetPrice = targetPrice,
+                    ),
+                )
+            }
             onSaved()
         }
     }
 
     /** Pause / resume checks. Synced with Home via Room. */
+
     fun setPaused(productId: Long, paused: Boolean) {
         viewModelScope.launch {
             val p = repository.getProduct(productId) ?: return@launch
@@ -245,6 +304,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
             _coupons.value = repository.getCoupons()
                 .filter { it.shop.trim().lowercase() == shop }
                 .filter { (it.shop.trim().lowercase() to it.code.trim().uppercase()) !in blocked }
+            .filter { it.expiry == null || !it.expiry.isBefore(LocalDate.now()) }
         }
     }
 

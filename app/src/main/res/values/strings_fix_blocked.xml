@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- New keys for damdrop-fix-blocked-codes (audit #10 B5/L6/L15).
+         Kept in a separate file so this pack never touches strings_v4.xml
+         (fix agent A owns the 8 missing keys there). The section title
+         (v4_blocked_codes) and button (v4_unblock) already exist in
+         strings_v4.xml — they were dead keys until this pack gave them
+         their first caller. -->
+    <string name="v4_no_blocked_codes">No blocked codes</string>
+    <string name="v4_code_unblocked">Code unblocked</string>
+</resources>

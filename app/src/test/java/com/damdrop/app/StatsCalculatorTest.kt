@@ -126,4 +126,43 @@ class StatsCalculatorTest {
         assertEquals(1, stats.checkedToday)
         assertEquals(mapOf("৳" to 3_000.0), stats.savedAllTime)
     }
+
+    @Test fun `most tracked shop tie goes to the alphabetically first shop`() {
+        val products = listOf(product(1, shop = "Star Tech"), product(2, shop = "Daraz"))
+        val byProduct = mapOf(1L to points(1, 10_000.0, 9_000.0), 2L to points(2, 10_000.0, 9_000.0))
+        val stats = StatsCalculator.compute(products, byProduct, todayStart, monthStart)
+        assertEquals("Daraz", stats.mostTrackedShop)
+    }
+
+    @Test fun `blank shop domain never wins most tracked shop`() {
+        val products = listOf(product(1, shop = ""), product(2, shop = "Daraz"))
+        val byProduct = mapOf(1L to points(1, 10_000.0, 9_000.0), 2L to points(2, 10_000.0, 9_000.0))
+        val stats = StatsCalculator.compute(products, byProduct, todayStart, monthStart)
+        assertEquals("Daraz", stats.mostTrackedShop)
+    }
+
+    @Test fun `best deal tie across currencies keeps the first candidate`() {
+        // Both drop exactly 10%, but the amounts are in different currencies
+        // ($10 vs ৳100) and cannot be compared — the larger-amount tie-break
+        // must not fire across currencies.
+        val products = listOf(product(1), product(2))
+        val byProduct = mapOf(
+            1L to points(1, 100.0, 90.0, "$"),
+            2L to points(2, 1_000.0, 900.0, "৳"),
+        )
+        val stats = StatsCalculator.compute(products, byProduct, todayStart, monthStart)
+        assertEquals(1L, stats.bestDeal!!.productId)
+        assertEquals(10.0, stats.bestDeal.dropPercent, 0.001)
+    }
+
+    @Test fun `best deal tie in the same currency goes to the larger saving`() {
+        val products = listOf(product(1), product(2))
+        val byProduct = mapOf(
+            1L to points(1, 100.0, 90.0),
+            2L to points(2, 1_000.0, 900.0),
+        )
+        val stats = StatsCalculator.compute(products, byProduct, todayStart, monthStart)
+        assertEquals(2L, stats.bestDeal!!.productId)
+        assertEquals(100.0, stats.bestDeal.dropAmount, 0.001)
+    }
 }

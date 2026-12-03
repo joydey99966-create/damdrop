@@ -38,21 +38,48 @@ data class PageRead(
     val hasNumber: Boolean,
 )
 
-enum class CheckOutcome { OK, OUT_OF_STOCK, FAILED }
+enum class CheckOutcome { OK, OUT_OF_STOCK, FAILED, SKIPPED }
 
 data class CheckResult(val productId: Long, val outcome: CheckOutcome)
 
 /**
- * The single source of truth for "check one product". Used by BOTH the background
- * worker and the manual "Check now" button. Never invents a price.
+ * Pure reselect gate: notify the user to re-select the price element only
+ * after [Constants.FAILED_CHECK_NOTIFY_AFTER] consecutive failed checks,
+ * and only once per failure streak. Extracted as a top-level pure function
+ * so the 1/2/3/4-count matrix is unit-testable without Context, Room or a
+ * WebView (see PriceCheckerReselectTest). Behavior-identical to the inline
+ * gate it replaces in [PriceChecker.handleFailed]; no logic change.
+ */
+fun shouldNotifyReselect(failedCount: Int, reselectNotified: Boolean): Boolean =
+    failedCount >= Constants.FAILED_CHECK_NOTIFY_AFTER && !reselectNotified
+
+/**
+ * The single source of truth for "check one product". Used by the background
+ * worker, the manual "Check now" button, and WishlistViewModel.startTracking.
+ * Never invents a price.
+ *
+ * checkProduct itself does NOT filter by status/paused: startTracking relies
+ * on it to check a WISHLIST product once (audit B2 — a guard here made
+ * startTracking fail forever). Every caller that must only check tracking
+ * products guards first: PriceCheckWorker.runCheckPipeline (worker path),
+ * HomeViewModel / DetailViewModel.checkNow (manual path), and checkAllDue
+ * (bulk path). A skipped check returns SKIPPED: no price is read and
+ * nothing is recorded.
  */
 object PriceChecker {
 
-    /** Check every product that is due (interval elapsed since last check). */
+    /**
+     * Check every TRACKING product that is due (interval elapsed since last
+     * check). Paused and wishlist products are filtered out here — never
+     * checked by a bulk pass (audit B2: the status guard lives in the
+     * callers, not in [checkProductInternal]).
+     */
     suspend fun checkAllDue(appContext: Context) {
         val db = AppDatabase.getInstance(appContext)
         val now = System.currentTimeMillis()
-        val due = db.productDao().getAllOnce().filter { isDue(it, now) }
+        val due = db.productDao().getAllOnce()
+            .filter { it.status == Constants.STATUS_TRACKING && !it.paused }
+            .filter { isDue(it, now) }
         for (product in due) {
             runCatching { checkProduct(appContext, product.id) }
         }
@@ -75,14 +102,17 @@ object PriceChecker {
         val db = AppDatabase.getInstance(appContext)
         val product = db.productDao().getById(productId)
             ?: return CheckResult(productId, CheckOutcome.FAILED)
-        // Paused / wishlist products are never checked. The background worker
-        // filters them out before calling here, and this guard covers manual
-        // "Check now" (both ViewModels call checkProduct directly) and any
-        // future caller. No price is read and nothing is recorded; FAILED
-        // here means "no check ran", not "the read failed".
-        if (product.status != Constants.STATUS_TRACKING || product.paused) {
-            return CheckResult(productId, CheckOutcome.FAILED)
-        }
+        // No status/paused guard here — deliberately (audit B2).
+        // WishlistViewModel.startTracking checks a WISHLIST product through
+        // this exact path and needs OK to move it to TRACKING; a guard here
+        // would make startTracking fail forever. Callers that must only
+        // check tracking products guard first: PriceCheckWorker
+        // .runCheckPipeline (worker), HomeViewModel / DetailViewModel
+        // .checkNow (manual), checkAllDue (bulk). Those paths return
+        // SKIPPED for a paused/wishlist product: "no check ran" — NOT a
+        // failed read, so it must not count toward the re-select streak
+        // or show a failure notification; the ViewModels surface it as
+        // "paused / wishlist".
         val now = System.currentTimeMillis()
 
         val read = loadAndRead(appContext, product, Constants.PAGE_LOAD_TIMEOUT_MS)
@@ -259,7 +289,7 @@ object PriceChecker {
         val failedCount = product.consecutiveFailedChecks + 1
         // Notify re-select only after FAILED_CHECK_NOTIFY_AFTER consecutive
         // failures, and only ONCE per failure streak; never spam every 15 min.
-        val shouldNotify = failedCount >= Constants.FAILED_CHECK_NOTIFY_AFTER && !product.reselectNotified
+        val shouldNotify = shouldNotifyReselect(failedCount, product.reselectNotified)
         db.productDao().update(
             product.copy(
                 lastCheckedAt = now,
@@ -343,7 +373,14 @@ object PriceChecker {
             }
         }
 
-    private fun parseRead(json: String?): PageRead {
+    /**
+     * Parse one headless-WebView read. Internal (not private) so the key mapping
+     * is unit-testable (PriceCheckerParseReadTest): the JS payload uses
+     * "priceText"/"isStruckThrough" and a wrong key here fails EVERY background
+     * check silently (audit B1 — parseRead used to read "text"/"struckThrough",
+     * which the JS never sends, so read.text was always "" and parse() null).
+     */
+    internal fun parseRead(json: String?): PageRead {
         if (json.isNullOrBlank() || json == "null") return PageRead(false, "", false, false, "none", false)
         return runCatching {
             // evaluateJavascript returns a JSON-encoded string; our fn returns a JSON object.
@@ -351,8 +388,13 @@ object PriceChecker {
             val o = if (raw.startsWith("\"")) JSONObject(JSONObject("{\"v\":$raw}").getString("v")) else JSONObject(raw)
             PageRead(
                 found = o.optBoolean("found", false),
-                text = o.optString("text", ""),
-                struckThrough = o.optBoolean("struckThrough", false),
+                // The JS sends "priceText" (legacy "text" kept as fallback, mirroring Selection.fromJson).
+                text = o.optString("priceText", "").ifEmpty { o.optString("text", "") },
+                // The JS sends "isStruckThrough" (legacy "struckThrough" kept as fallback).
+                // BOTH keys must be fixed together: fixing only "text" would open the
+                // struck-price hole (a crossed-out original recorded as the current price).
+                struckThrough = o.optBoolean("isStruckThrough", false) ||
+                    o.optBoolean("struckThrough", false),
                 outOfStock = o.optBoolean("outOfStock", false),
                 matchedBy = o.optString("matchedBy", "none"),
                 hasNumber = o.optBoolean("hasNumber", false),

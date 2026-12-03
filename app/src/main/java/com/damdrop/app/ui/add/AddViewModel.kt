@@ -9,8 +9,8 @@ import com.damdrop.app.Prefs
 import com.damdrop.app.data.PricePoint
 import com.damdrop.app.data.Product
 import com.damdrop.app.data.ProductRepository
+import com.damdrop.app.data.UrlNormalizer
 import com.damdrop.app.util.MoneyFormatter
-import com.damdrop.app.util.UrlNormalizer
 import com.damdrop.app.web.PriceExtractor
 import com.damdrop.app.web.Selection
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,16 +45,22 @@ data class AddUiState(
  * heuristic DOM scan) → confirm bar with Save → manual tap fallback.
  * A manual tap always overrides an auto-detection (autodetect prompt B.3).
  *
- * KNOWN ENGINE GAP (flagged for Phase B, not fixable from wiring):
- * [PriceExtractor.DetectionResult] carries no selector, XPath or element
- * text, so an auto-detected product is saved with empty selector/XPath
- * and an element-text fallback built from the detected price
- * (currency + grouped amount, e.g. "৳15,400"). Background re-checks then
- * rely on the saved-text + near-title fallbacks in PriceChecker, which
- * are weaker than a tap-selected product's stored selector. A future
- * engine change should return the winning element's selector from the
- * extractor JS. Tap-selected products are unaffected (full selector,
- * XPath and element text are stored, as in v1).
+ * ENGINE GAP CLOSED (damdrop-fix-engine-pricing, audit #9 E5):
+ * [PriceExtractor.DetectionResult] now carries the winning layer-3
+ * element's selector, XPath and raw text, and [confirmDetection] saves
+ * them — so an auto-detected product gets a re-check anchor like a
+ * tap-selected one, and background re-checks can fall back to the stored
+ * selector instead of depending entirely on the extractor succeeding
+ * again. Layers 1–2 (JSON-LD / meta tags) have no DOM element, so they
+ * still save an empty selector/XPath with the formatted price as the
+ * element-text fallback, as before. Tap-selected products are unaffected
+ * (full selector, XPath and element text are stored, as in v1).
+ *
+ * NOTE: this file also carries audit #1 B1 — the UrlNormalizer import is
+ * `com.damdrop.app.data.UrlNormalizer` (the branch deleted the util
+ * duplicate; the data version exposes `normalize` + `domainOf`). If the
+ * wiring-fix pack ships its own AddViewModel.kt, the two files differ
+ * only in that import plus the E5 save below — take this one.
  */
 class AddViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -182,7 +188,9 @@ class AddViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * Save the auto-detected price. Never stores a price the user did not
-     * confirm; never ৳0. See the class doc for the selector gap.
+     * confirm; never ৳0. The detection's selector / XPath / element text
+     * are saved as the re-check anchor (layer 3); layers 1–2 have none,
+     * so the formatted price is saved as the element-text fallback.
      */
     fun confirmDetection(onSaved: (Long) -> Unit, onInvalid: () -> Unit) {
         val detection = _state.value.detection ?: return
@@ -197,6 +205,8 @@ class AddViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         val url = _state.value.urlToLoad.orEmpty()
+        val elementTextFallback = detection.elementText
+            .ifEmpty { MoneyFormatter.format(detection.price, detection.currency) }
         _state.update { it.copy(saving = true) }
         viewModelScope.launch {
             val now = System.currentTimeMillis()
@@ -212,9 +222,9 @@ class AddViewModel(app: Application) : AndroidViewModel(app) {
                 repository.updateProduct(
                     existing.copy(
                         selectedPriceText = MoneyFormatter.format(detection.price, detection.currency),
-                        selector = "",
-                        xpath = "",
-                        elementTextFallback = MoneyFormatter.format(detection.price, detection.currency),
+                        selector = detection.selector,
+                        xpath = detection.xpath,
+                        elementTextFallback = elementTextFallback,
                         currentPrice = detection.price,
                         currency = detection.currency.ifEmpty { existing.currency },
                         originalShownPrice = detection.originalPrice,
@@ -236,9 +246,9 @@ class AddViewModel(app: Application) : AndroidViewModel(app) {
                     name = name,
                     imageUrl = null,
                     selectedPriceText = MoneyFormatter.format(detection.price, detection.currency),
-                    selector = "",
-                    xpath = "",
-                    elementTextFallback = MoneyFormatter.format(detection.price, detection.currency),
+                    selector = detection.selector,
+                    xpath = detection.xpath,
+                    elementTextFallback = elementTextFallback,
                     currentPrice = detection.price,
                     currency = detection.currency,
                     createdAt = now,

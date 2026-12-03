@@ -8,7 +8,13 @@ package com.damdrop.app.web
  *
  * Fallback order (never guess): (a) stored CSS selector, (b) stored XPath,
  * (c) the previously saved element text, (d) a price-like element near the
- * product title. A struck-through element is never returned as the price.
+ * product title. Step (d) applies the same exclusions as the extractor
+ * (EMI / "per month" / "starting from" / price ranges) and requires a
+ * currency mark or a price word — a bare number near the title (a rating,
+ * a count, a "404") is never a price. There is NO document-wide last
+ * resort: if nothing matches near the title, the check fails (reselect
+ * after 3 failures) instead of recording a guessed price.
+ * A struck-through element is never returned as the price.
  * Out-of-stock phrases are checked in English and Bangla — a bare "শেষ"
  * is deliberately NOT used: it means "end/finished" and false-positives on
  * ordinary pages ("শেষ তারিখ", …). Pure read; nothing is injected onto
@@ -65,6 +71,9 @@ const val READ_PRICE_FN_JS: String = """
   }
 
   function findPriceNearTitle() {
+    var BAD_NEAR = /per month|মাসে|কিস্তি|EMI|starting from|থেকে/i;
+    var RANGE_RE = /[0-9০-৯][0-9০-৯\s,]*(\.[0-9০-৯]+)?\s*(–|-|—|to)\s*[0-9০-৯]/;
+    var PRICE_MARK = /(price|cost|amount|৳|rs|tk|bdt|usd|inr|\$|€|£|₹)/i;
     var head = document.querySelector('h1, h2, [class*="title" i], [class*="name" i], [id*="title" i]');
     var scope = head ? (head.parentElement || document.body) : document.body;
     var cands = scope.querySelectorAll ? scope.querySelectorAll('*') : [];
@@ -77,18 +86,24 @@ const val READ_PRICE_FN_JS: String = """
       if (!t || t.length > 60) { continue; }
       if (!NUM_RE.test(t)) { continue; }
       if (isStruck(el)) { continue; }
+      var ctx = t + ' ' + (el.getAttribute('class') || '') + ' ' + (el.getAttribute('id') || '');
+      if (BAD_NEAR.test(ctx)) { continue; }
+      if (RANGE_RE.test(t)) { continue; }
+      // A near-title pick must carry a currency mark or a price word in
+      // its text, class or id — a bare number near the title (a rating,
+      // a count, a "404") is not a price and must not be recorded.
+      if (!PRICE_MARK.test(ctx)) { continue; }
       var score = 0;
-      if (/(price|cost|amount|৳|rs|tk|bdt|usd|inr|\\$|€|£|₹)/i.test(t + ' ' + (el.getAttribute('class') || '') + ' ' + (el.getAttribute('id') || ''))) { score += 5; }
+      if (PRICE_MARK.test(ctx)) { score += 5; }
       if (titleRect) { try { var r = el.getBoundingClientRect(); var dy = Math.abs(r.top - titleRect.bottom); score += Math.max(0, 1000 - dy); } catch (e2) {} }
       if (score > bestScore) { bestScore = score; best = el; }
     }
-    if (best) { return best; }
-    var any = document.querySelectorAll('body *');
-    for (var k = 0; k < any.length && k < 5000; k++) {
-      var tk = readEl(any[k]);
-      if (tk && tk.length <= 60 && NUM_RE.test(tk) && !isStruck(any[k])) { return any[k]; }
-    }
-    return null;
+    // No document-wide last resort (deleted): returning the first
+    // price-like element anywhere on the page would be guessing — a
+    // shipping fee, a header price, or the "404" on an error page — and
+    // the result is recorded as the price. No match here means the check
+    // fails (reselect after 3 failures) instead of a wrong price.
+    return best;
   }
 
   function pageOutOfStock() {

@@ -24,12 +24,24 @@ import org.json.JSONObject
  * "starting from" / "থেকে", and price ranges (two prices with – / to
  * between). Identical values are deduped; a tie between different values
  * prefers the one nearer the Buy button, otherwise there is no answer.
+ * A multi-number node contributes the number nearest a currency mark
+ * ("Buy 2, get ৳500 off" reads 500, never 2); with no currency mark the
+ * first number is used.
  *
- * Confidence: HIGH for layers 1–2, MEDIUM for a layer-3 clear winner,
- * LOW for a tie / weak signals. Callers treat LOW as "not detected" and
- * fall back (stored selector, or manual tap). A struck-through original
- * price near the product is captured whenever present (for the
- * fake-discount check) and reported as `originalPrice`.
+ * Confidence: HIGH for layers 1–2, MEDIUM for a layer-3 winner backed by
+ * at least two independent signals (a currency mark plus one more signal,
+ * or any three signals without one), LOW for a tie / weak signals.
+ * A bare number near the Buy button (a "4.5 ★" rating, a "404" heading)
+ * scores one signal only and is LOW — callers treat LOW as "not
+ * detected" and fall back (stored selector, or manual tap).
+ * A struck-through original price nearest the detected price (or, for
+ * layers 1–2, nearest a Buy button / the h1) is captured when one is
+ * near the product area, and reported as `originalPrice` (for the
+ * fake-discount check) — never the largest struck price on the page.
+ * Layer 3 also reports the winning element's CSS selector, XPath and raw
+ * text (`selector` / `xpath` / `elementText`) so an auto-detected product
+ * can be saved with a re-check anchor like a tap-selected one; layers
+ * 1–2 report empty values (no DOM element).
  *
  * Never returns 0 and never invents a price: no answer is reported as
  * `"price": null` in the JSON, and [parse] returns null for it.
@@ -45,6 +57,12 @@ object PriceExtractor {
         val layer: Int,
         val originalPrice: Double?,
         val originalCurrency: String?,
+        /** CSS selector of the winning layer-3 element ("" for layers 1–2). */
+        val selector: String = "",
+        /** XPath of the winning layer-3 element ("" for layers 1–2). */
+        val xpath: String = "",
+        /** Raw text of the winning layer-3 element ("" for layers 1–2). */
+        val elementText: String = "",
     )
 
     /**
@@ -74,6 +92,9 @@ object PriceExtractor {
                     o.optDouble("originalPrice", Double.NaN).takeIf { !it.isNaN() && it > 0.0 }
                 },
                 originalCurrency = o.optString("originalCurrency", "").ifEmpty { null },
+                selector = o.optString("selector", ""),
+                xpath = o.optString("xpath", ""),
+                elementText = o.optString("elementText", ""),
             )
         }.getOrNull()
     }
@@ -116,11 +137,46 @@ private const val EXTRACTOR_JS: String = """
     return '';
   }
   function hasCurrencyMark(t) {
-    return t.indexOf('৳') !== -1 || /Tk|BDT|\\$/i.test(t);
+    return t.indexOf('৳') !== -1 || /Tk|BDT|\$/i.test(t);
+  }
+  // The number NEAREST a currency mark in the text ("Buy 2, get ৳500 off"
+  // reads 500, never 2; "Save 20% on ৳1,000" reads 1,000, never 20).
+  // With no currency mark, falls back to the first number (cleanNum).
+  function nearestNumToCurrency(s) {
+    var t = bnToAscii(String(s)).replace(/,/g, '').replace(/\s+/g, '');
+    var marks = [];
+    var idx = t.indexOf('৳');
+    while (idx !== -1) { marks.push(idx); idx = t.indexOf('৳', idx + 1); }
+    var u = t.toUpperCase();
+    idx = u.indexOf('TK');
+    while (idx !== -1) { marks.push(idx); idx = u.indexOf('TK', idx + 2); }
+    idx = u.indexOf('BDT');
+    while (idx !== -1) { marks.push(idx); idx = u.indexOf('BDT', idx + 3); }
+    idx = t.indexOf(DOLLAR);
+    while (idx !== -1) { marks.push(idx); idx = t.indexOf(DOLLAR, idx + 1); }
+    var nums = [];
+    var re = /[0-9]+(\.[0-9]+)?/g;
+    var m;
+    while ((m = re.exec(t)) !== null) {
+      nums.push({ v: parseFloat(m[0]), at: m.index });
+    }
+    if (nums.length === 0) return null;
+    if (marks.length === 0) {
+      var v0 = nums[0].v;
+      return isNaN(v0) ? null : v0;
+    }
+    var best = null; var bestDist = 1e9;
+    for (var n = 0; n < nums.length; n++) {
+      for (var k = 0; k < marks.length; k++) {
+        var d = Math.abs(nums[n].at - marks[k]);
+        if (d < bestDist) { bestDist = d; best = nums[n].v; }
+      }
+    }
+    return (best === null || isNaN(best)) ? null : best;
   }
   function parsePriceText(t) {
     if (!t) return null;
-    var v = cleanNum(t);
+    var v = nearestNumToCurrency(t);
     if (v === null || v <= 0) return null;
     return { price: v, currency: canonCurrency(t) };
   }
@@ -155,7 +211,84 @@ private const val EXTRACTOR_JS: String = """
     return false;
   }
 
-  var result = { price: null, currency: '', confidence: 'LOW', layer: 0, originalPrice: null, originalCurrency: '', outOfStock: pageOutOfStock() };
+  // ---- product-area anchors (shared by layer 3 and captureOriginal) ----
+  var h1 = document.querySelector('h1');
+  var buyBtns = [];
+  (function() {
+    var btns = document.querySelectorAll('button, a');
+    for (var b = 0; b < btns.length; b++) {
+      var bt = (btns[b].innerText || '').toLowerCase();
+      if (/add to cart|buy now|কিনুন|add to bag/i.test(bt)) buyBtns.push(btns[b]);
+    }
+  })();
+  function rectDist(el, other) {
+    try {
+      var r = el.getBoundingClientRect();
+      var o = other.getBoundingClientRect();
+      return Math.abs(r.top - o.top) + Math.abs(r.left - o.left);
+    } catch (e) { return 1e9; }
+  }
+  function distToBuy(el) {
+    var best = 1e9;
+    for (var i = 0; i < buyBtns.length; i++) best = Math.min(best, rectDist(el, buyBtns[i]));
+    return best;
+  }
+  function distToH1(el) {
+    if (!h1) return 1e9;
+    return rectDist(el, h1);
+  }
+
+  // ---- element locators (same logic as TapToSelectJs; the extractor runs
+  // in WebViews where TapToSelectJs is never injected, so it is
+  // self-contained). cssEscape uses a function replacement — no `$`.
+  function cssEscape(s) {
+    if (window.CSS && CSS.escape) { return CSS.escape(s); }
+    return String(s).replace(/[^a-zA-Z0-9_-]/g, function(c) { return '\\' + c; });
+  }
+  function cssPath(el) {
+    if (!(el instanceof Element)) { return ''; }
+    if (el.id) { return '#' + cssEscape(el.id); }
+    var parts = [];
+    var node = el;
+    while (node && node.nodeType === 1 && node !== document.documentElement) {
+      var part = node.tagName.toLowerCase();
+      if (node.id) { part = part + '#' + cssEscape(node.id); parts.unshift(part); break; }
+      var cls = (node.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean);
+      if (cls.length) { part = part + '.' + cls.map(cssEscape).join('.'); }
+      var parent = node.parentElement;
+      if (parent) {
+        var sameTag = Array.prototype.filter.call(parent.children, function(c){ return c.tagName === node.tagName; });
+        if (sameTag.length > 1) {
+          var idx = Array.prototype.indexOf.call(sameTag, node) + 1;
+          part = part + ':nth-of-type(' + idx + ')';
+        }
+      }
+      parts.unshift(part);
+      node = parent;
+    }
+    return parts.join(' > ');
+  }
+  function xpathOf(el) {
+    if (!(el instanceof Element)) { return ''; }
+    var segs = [];
+    var node = el;
+    while (node && node.nodeType === 1) {
+      var name = node.tagName.toLowerCase();
+      var parent = node.parentElement;
+      if (parent) {
+        var sameTag = Array.prototype.filter.call(parent.children, function(c){ return c.tagName === node.tagName; });
+        if (sameTag.length > 1) {
+          name = name + '[' + (Array.prototype.indexOf.call(sameTag, node) + 1) + ']';
+        }
+      }
+      segs.unshift(name);
+      node = parent;
+      if (node === document.documentElement) { segs.unshift('html'); break; }
+    }
+    return '/' + segs.join('/');
+  }
+
+  var result = { price: null, currency: '', confidence: 'LOW', layer: 0, originalPrice: null, originalCurrency: '', selector: '', xpath: '', elementText: '', outOfStock: pageOutOfStock() };
 
   function finish() {
     try {
@@ -166,24 +299,42 @@ private const val EXTRACTOR_JS: String = """
   }
 
   // ---- struck-through original price (any layer; for the fake-discount check) ----
-  function captureOriginal() {
-    var best = null;
-    var els = document.querySelectorAll('s, del, strike');
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i];
-      if (inExcludedArea(el)) continue;
-      var pr = parsePriceText(readText(el));
-      if (pr && (!best || pr.price > best.price)) best = pr;
+  // Picks the struck price NEAREST the detected selling price — or, when the
+  // price came from JSON-LD / meta tags (no winning element), nearest a Buy
+  // button / the h1. Never the largest struck price on the page: a bundle or
+  // promo-banner struck price must not become the product's original price.
+  // Nothing is captured when no struck price is near the product area
+  // (within NEAR_PX of the anchor); a missing original only means no
+  // fake-discount check, never a wrong one.
+  var NEAR_PX = 800;
+  function captureOriginal(anchorEl) {
+    function anchorExists() {
+      if (anchorEl) return true;
+      if (buyBtns.length > 0) return true;
+      return !!h1;
     }
+    if (!anchorExists()) return;
+    function distToAnchor(el) {
+      if (anchorEl) return rectDist(el, anchorEl);
+      return Math.min(distToBuy(el), distToH1(el));
+    }
+    var best = null; var bestDist = 1e9;
+    function consider(el) {
+      if (inExcludedArea(el)) return;
+      var pr = parsePriceText(readText(el));
+      if (!pr) return;
+      var d = distToAnchor(el);
+      if (d < NEAR_PX && d < bestDist) { bestDist = d; best = pr; }
+    }
+    var els = document.querySelectorAll('s, del, strike');
+    for (var i = 0; i < els.length; i++) consider(els[i]);
     if (!best) {
       var all = document.querySelectorAll('body *');
       for (var j = 0; j < all.length && j < 3000; j++) {
         var el2 = all[j];
         if (el2.children && el2.children.length > 0) continue;
         if (!isStruckEl(el2)) continue;
-        if (inExcludedArea(el2)) continue;
-        var pr2 = parsePriceText(readText(el2));
-        if (pr2 && (!best || pr2.price > best.price)) best = pr2;
+        consider(el2);
       }
     }
     if (best) {
@@ -296,30 +447,6 @@ private const val EXTRACTOR_JS: String = """
     var maxFont = 0;
     for (var i = 0; i < cands.length; i++) maxFont = Math.max(maxFont, cands[i].fontSize);
 
-    var h1 = document.querySelector('h1');
-    var buyBtns = [];
-    var btns = document.querySelectorAll('button, a');
-    for (var b = 0; b < btns.length; b++) {
-      var bt = (btns[b].innerText || '').toLowerCase();
-      if (/add to cart|buy now|কিনুন|add to bag/i.test(bt)) buyBtns.push(btns[b]);
-    }
-    function rectDist(el, other) {
-      try {
-        var r = el.getBoundingClientRect();
-        var o = other.getBoundingClientRect();
-        return Math.abs(r.top - o.top) + Math.abs(r.left - o.left);
-      } catch (e) { return 1e9; }
-    }
-    function distToBuy(el) {
-      var best = 1e9;
-      for (var i = 0; i < buyBtns.length; i++) best = Math.min(best, rectDist(el, buyBtns[i]));
-      return best;
-    }
-    function distToH1(el) {
-      if (!h1) return 1e9;
-      return rectDist(el, h1);
-    }
-
     // Dedup identical values, keeping the best-scored candidate per value.
     var byValue = {};
     for (var c = 0; c < cands.length; c++) {
@@ -346,16 +473,20 @@ private const val EXTRACTOR_JS: String = """
       if (uniq[1].dBuy < top.dBuy) top = uniq[1];
       else if (uniq[1].dBuy === top.dBuy) return { tie: true };
     }
-    var conf = top.score >= 3 ? 'MEDIUM' : 'LOW';
-    return { price: top.price, currency: top.currency, confidence: conf };
+    // MEDIUM needs at least two independent signals: a currency mark plus
+    // one more (score >= 5), or any three signals without one (score >= 6).
+    // A single signal — a bare number near the Buy button ("4.5 ★"), or a
+    // "404" heading at the h1 (score 3) — is LOW, never recorded.
+    var conf = (hasCurrencyMark(top.text) && top.score >= 5) || top.score >= 6 ? 'MEDIUM' : 'LOW';
+    return { price: top.price, currency: top.currency, confidence: conf, el: top.el, selector: cssPath(top.el), xpath: xpathOf(top.el), elementText: top.text };
   }
 
   try {
-    captureOriginal();
     var l1 = layer1();
     if (l1) {
       result.price = l1.price; result.currency = l1.currency;
       result.confidence = 'HIGH'; result.layer = 1;
+      captureOriginal(null);
       finish();
       return;
     }
@@ -363,6 +494,7 @@ private const val EXTRACTOR_JS: String = """
     if (l2) {
       result.price = l2.price; result.currency = l2.currency;
       result.confidence = 'HIGH'; result.layer = 2;
+      captureOriginal(null);
       finish();
       return;
     }
@@ -370,6 +502,10 @@ private const val EXTRACTOR_JS: String = """
     if (l3 && !l3.tie) {
       result.price = l3.price; result.currency = l3.currency;
       result.confidence = l3.confidence || 'LOW'; result.layer = 3;
+      result.selector = l3.selector || '';
+      result.xpath = l3.xpath || '';
+      result.elementText = l3.elementText || '';
+      captureOriginal(l3.el || null);
     }
   } catch (e) {}
   finish();

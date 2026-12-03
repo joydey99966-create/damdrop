@@ -1,10 +1,8 @@
 package com.damdrop.app.data
 
 import java.time.LocalDate
-import androidx.room.Entity
 
 /** One discount code from the user's own local coupons file. Never downloaded, never invented. */
-@Entity(tableName = "coupons", primaryKeys = ["shop", "code"])
 data class Coupon(
     val shop: String,
     val code: String,
@@ -16,14 +14,6 @@ data class Coupon(
     val importedAt: Long = System.currentTimeMillis(),
 )
 
-/** A shop+code the user blocked. Survives re-imports, backup restores and app updates. */
-@Entity(tableName = "blocked_coupon_codes", primaryKeys = ["shop", "code"])
-data class BlockedCouponCode(
-    val shop: String,
-    val code: String,
-    val blockedAt: Long = System.currentTimeMillis(),
-)
-
 /** Import summary: imported = visible coupons for tracked shops. */
 data class CouponImportResult(
     val imported: Int,
@@ -31,6 +21,13 @@ data class CouponImportResult(
     val expired: Int,
     val blocked: Int,
     val hiddenNoShop: Int,
+    /**
+     * Coupons for shops with no TRACKING product: stored but hidden (feature 10 §3,
+     * audit #9 E12). The caller stores these alongside the visible coupons; the
+     * sale-events screen hides them by shop until a product from that shop is
+     * tracked, when they appear without a re-import. [hiddenNoShop] == hidden.size.
+     */
+    val hidden: List<Coupon> = emptyList(),
 )
 
 /**
@@ -67,6 +64,8 @@ object CouponImporter {
 
         var skipped = 0
         // Dedupe shop+code, keeping the later expiry (null expiry = still running = latest).
+        // E19: on an exact expiry tie the FIRST entry wins — a later entry with an
+        // empty title must not displace a good one (the spec does not define ties).
         val deduped = linkedMapOf<Pair<String, String>, Map<String, String?>>()
         for (entry in entries) {
             val shop = entry["shop"]?.trim().orEmpty()
@@ -79,15 +78,15 @@ object CouponImporter {
             val prev = deduped[key]
             val newExpiry = expiryOf(entry) ?: LocalDate.MAX
             val prevExpiry = prev?.let { expiryOf(it) } ?: LocalDate.MAX
-            if (prev == null || newExpiry >= prevExpiry) {
+            if (prev == null || newExpiry > prevExpiry) {
                 deduped[key] = entry
             }
         }
 
         val coupons = mutableListOf<Coupon>()
+        val hidden = mutableListOf<Coupon>()
         var expired = 0
         var blockedCount = 0
-        var hiddenNoShop = 0
         for ((key, entry) in deduped) {
             val (shopNorm, codeNorm) = key
             if (key in blockedNorm) {
@@ -99,28 +98,34 @@ object CouponImporter {
                 expired++
                 continue
             }
+            // E12: untracked-shop coupons are returned as hidden, not dropped —
+            // the caller stores them and the screen hides them by shop until a
+            // product from that shop is tracked.
             if (shopNorm !in tracked) {
-                hiddenNoShop++
+                hidden += toCoupon(entry, expiry)
                 continue
             }
-            coupons += Coupon(
-                shop = entry["shop"]!!.trim(),
-                code = entry["code"]!!.trim(),
-                title = entry["title"]?.trim().orEmpty(),
-                discountText = entry["discountText"]?.trim()?.ifBlank { null },
-                expiry = expiry,
-                link = entry["link"]?.trim()?.ifBlank { null },
-                minSpend = entry["minSpend"]?.trim()?.ifBlank { null },
-            )
+            coupons += toCoupon(entry, expiry)
         }
         return coupons to CouponImportResult(
             imported = coupons.size,
             skipped = skipped,
             expired = expired,
             blocked = blockedCount,
-            hiddenNoShop = hiddenNoShop,
+            hiddenNoShop = hidden.size,
+            hidden = hidden,
         )
     }
+
+    private fun toCoupon(entry: Map<String, String?>, expiry: LocalDate?): Coupon = Coupon(
+        shop = entry["shop"]!!.trim(),
+        code = entry["code"]!!.trim(),
+        title = entry["title"]?.trim().orEmpty(),
+        discountText = entry["discountText"]?.trim()?.ifBlank { null },
+        expiry = expiry,
+        link = entry["link"]?.trim()?.ifBlank { null },
+        minSpend = entry["minSpend"]?.trim()?.ifBlank { null },
+    )
 
     /** Unparseable expiry is treated as "no expiry" (still running) — never invented, never fatal. */
     private fun expiryOf(entry: Map<String, String?>): LocalDate? {

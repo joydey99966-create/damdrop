@@ -6,6 +6,7 @@ import com.damdrop.app.data.DealScoreCalculator
 import com.damdrop.app.data.FakeDiscountVerdict
 import com.damdrop.app.data.PricePoint
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -91,5 +92,52 @@ class DealScoreCalculatorTest {
         assertEquals(-1, result.score)
         assertEquals(Band.NO_DATA, result.band)
         assertEquals(listOf(DealReason.NOT_ENOUGH_DATA), result.reasons)
+    }
+
+    @Test fun `E7 sparse history with a 3-week-old reference scores FLAT trend not FALLING`() {
+        // Checked 30/25/21 days ago at 50,000, then resumed 2 days ago at 40,000.
+        // The nearest point to 7 days ago is 2 days old — outside the 4–10 day
+        // window — so the 21-day-old 50,000 must not become a "7-day trend".
+        val history = listOf(
+            PricePoint(id = 1, productId = 1, price = 50_000.0, currency = "৳", recordedAt = now - 30 * day),
+            PricePoint(id = 2, productId = 1, price = 50_000.0, currency = "৳", recordedAt = now - 25 * day),
+            PricePoint(id = 3, productId = 1, price = 50_000.0, currency = "৳", recordedAt = now - 21 * day),
+            PricePoint(id = 4, productId = 1, price = 40_000.0, currency = "৳", recordedAt = now - 2 * day),
+            PricePoint(id = 5, productId = 1, price = 40_000.0, currency = "৳", recordedAt = now),
+        )
+        val result = DealScoreCalculator.calculate(history, current = 40_000.0, now = now)
+        // range 40 + below-avg 6.52 + FLAT trend 10 + near-low 15 = 71.52 -> 72 GOOD.
+        // Without the fix the 21-day-old reference scores FALLING 20 -> 82 BEST.
+        assertEquals(72, result.score)
+        assertEquals(Band.GOOD, result.band)
+        assertTrue(result.reasons.contains(DealReason.FLAT_TREND))
+        assertFalse(result.reasons.contains(DealReason.FALLING))
+    }
+
+    @Test fun `E8 no check in the last 30 days is NO_DATA not a stale 30-day score`() {
+        val history = listOf(
+            PricePoint(id = 1, productId = 1, price = 50_000.0, currency = "৳", recordedAt = now - 40 * day),
+            PricePoint(id = 2, productId = 1, price = 48_000.0, currency = "৳", recordedAt = now - 38 * day),
+            PricePoint(id = 3, productId = 1, price = 46_000.0, currency = "৳", recordedAt = now - 35 * day),
+            PricePoint(id = 4, productId = 1, price = 44_000.0, currency = "৳", recordedAt = now - 32 * day),
+        )
+        val result = DealScoreCalculator.calculate(history, current = 40_000.0, now = now)
+        assertEquals(-1, result.score)
+        assertEquals(Band.NO_DATA, result.band)
+        assertEquals(listOf(DealReason.NOT_ENOUGH_DATA), result.reasons)
+    }
+
+    @Test fun `E17 low90 from full history is flagged and from 90 days is not`() {
+        // historyE spans 30 days: the 90-day low comes from all available history.
+        val short = DealScoreCalculator.calculate(historyE(), current = 40_000.0, now = now)
+        assertTrue(short.low90FromFullHistory)
+        // A 100-day history has a real 90-day window.
+        val points = mutableListOf<PricePoint>()
+        var id = 1L
+        for (daysAgo in 100 downTo 0) {
+            points += PricePoint(id = id++, productId = 1, price = 50_000.0, currency = "৳", recordedAt = now - daysAgo * day)
+        }
+        val long = DealScoreCalculator.calculate(points, current = 40_000.0, now = now)
+        assertFalse(long.low90FromFullHistory)
     }
 }

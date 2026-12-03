@@ -2,7 +2,6 @@ package com.damdrop.app.util
 
 import java.text.NumberFormat
 import java.util.Locale
-import kotlin.math.abs
 
 /**
  * Money / percent formatting. Never converts currencies: the [currency]
@@ -30,13 +29,18 @@ object MoneyFormatter {
         return (currency + number).trim()
     }
 
-    /** Format a percent value such as 12.5 as "12.5%" (Bengali digits for bn). */
+    /**
+     * Format a percent value such as 12.5 as "12.5%" (Bengali digits for bn).
+     * The sign is preserved (audit #9 E20): a negative value formats as "-12.5%",
+     * so a rise is never shown as a discount. Callers that want a magnitude must
+     * pass abs() themselves — and the ones that do (Home/Detail screens) already do.
+     */
     fun formatPercent(value: Double, locale: Locale = Locale.getDefault()): String {
         val number = NumberFormat.getNumberInstance(locale).apply {
             isGroupingUsed = false
             maximumFractionDigits = 1
             minimumFractionDigits = 0
-        }.format(abs(value))
+        }.format(value)
         return "$number%"
     }
 }

@@ -29,6 +29,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +42,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.damdrop.app.BuildConfig
 import com.damdrop.app.Constants
@@ -83,6 +87,20 @@ fun SettingsScreen(
     val state by viewModel.state.collectAsState()
 
     var ignoring by remember { mutableStateOf(isIgnoringBattery(context)) }
+
+    // N8: re-read the exemption status when Settings comes back to the
+    // foreground — the value read right after launching the system
+    // dialog is always the pre-dialog one.
+    val lifecycleOwner = context as? LifecycleOwner
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                ignoring = isIgnoringBattery(context)
+            }
+        }
+        lifecycleOwner?.lifecycle?.addObserver(observer)
+        onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
+    }
     var pctText by remember { mutableStateOf(state.defaultThresholdPercent.toString()) }
     var amountText by remember { mutableStateOf(state.defaultThresholdAbsolute.toString()) }
     var pendingImport by remember { mutableStateOf<Uri?>(null) }
@@ -99,7 +117,7 @@ fun SettingsScreen(
                 context.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
                     ?: throw IllegalArgumentException("Cannot write file")
                 message(context.getString(R.string.export_done))
-            }.onFailure { message(context.getString(R.string.import_error)) }
+            }.onFailure { message(context.getString(R.string.v4_export_failed)) }
         }
     }
     val exportCsvLauncher = rememberLauncherForActivityResult(
@@ -112,7 +130,7 @@ fun SettingsScreen(
                 context.contentResolver.openOutputStream(uri)?.use { it.write(csv.toByteArray(Charsets.UTF_8)) }
                     ?: throw IllegalArgumentException("Cannot write file")
                 message(context.getString(R.string.export_done))
-            }.onFailure { message(context.getString(R.string.import_error)) }
+            }.onFailure { message(context.getString(R.string.v4_export_failed)) }
         }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -222,6 +240,33 @@ fun SettingsScreen(
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = onOpenSaleEvents, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.v4_see_all))
+                }
+            }
+
+            Section(stringResource(R.string.v4_blocked_codes)) {
+                if (state.blockedCodes.isEmpty()) {
+                    Text(
+                        stringResource(R.string.v4_no_blocked_codes),
+                        style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                    )
+                } else {
+                    // B5: the unblock UI lives here (SaleEventsScreen says so,
+                    // and the field plan §2.14 step needs it). Unblocking
+                    // makes the code visible in the coupons list again.
+                    state.blockedCodes.forEach { blocked ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(blocked.code, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+                                Text(blocked.shop, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                            }
+                            OutlinedButton(onClick = {
+                                viewModel.unblockCouponCode(blocked.shop, blocked.code)
+                                message(context.getString(R.string.v4_code_unblocked))
+                            }) {
+                                Text(stringResource(R.string.v4_unblock))
+                            }
+                        }
+                    }
                 }
             }
 

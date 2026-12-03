@@ -100,4 +100,25 @@ class BiggestDropCalculatorTest {
         assertEquals("Redmi Phone", ranked[0].name)
         assertEquals(12.0, ranked[0].dropPercent, 0.001)
     }
+
+    @Test fun `three-arg rankToday excludes wishlist products (audit 10 L15)`() {
+        val data = byProduct(
+            1L to points(1, (todayStart - hour) to 10_000.0, (todayStart + hour) to 9_000.0),
+            2L to points(2, (todayStart - hour) to 10_000.0, (todayStart + hour) to 9_000.0),
+        )
+        val products = listOf(
+            com.damdrop.app.data.Product(
+                id = 1, url = "https://example.com/1", shopDomain = "Daraz", name = "Tracked",
+                selectedPriceText = "", selector = "", xpath = "", elementTextFallback = "", createdAt = 0,
+            ),
+            com.damdrop.app.data.Product(
+                id = 2, url = "https://example.com/2", shopDomain = "Daraz", name = "Wishlist",
+                selectedPriceText = "", selector = "", xpath = "", elementTextFallback = "", createdAt = 0,
+                status = Constants.STATUS_WISHLIST,
+            ),
+        )
+        val ranked = BiggestDropCalculator.rankToday(data, products, todayStart)
+        assertEquals(1, ranked.size)
+        assertEquals(1L, ranked[0].productId)
+    }
 }

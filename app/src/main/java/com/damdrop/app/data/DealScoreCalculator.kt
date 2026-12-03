@@ -12,6 +12,11 @@ data class DealScoreResult(
     val score: Int,
     val band: DealScoreCalculator.Band,
     val reasons: List<DealReason>,
+    /**
+     * True when the 90-day low was computed from all available history because
+     * fewer than 90 days exist yet (spec §2.2: the UI must say so). Audit #9 E17.
+     */
+    val low90FromFullHistory: Boolean = false,
 )
 
 /**
@@ -42,6 +47,10 @@ object DealScoreCalculator {
     const val NEAR_LOW_10_PERCENT = 1.10
     const val CONFIRMED_FAKE_CAP = 30
     const val SUSPECTED_CAP = 55
+    /** Trend reference must be this old (audit #9 E7): a point newer than 4 days */
+    const val TREND_REF_MIN_AGE_DAYS = 4L
+    /** ... and no older than 10 days, or it is not a 7-day trend at all. */
+    const val TREND_REF_MAX_AGE_DAYS = 10L
 
     private const val DAY_MS = 24L * 60 * 60 * 1000
 
@@ -58,12 +67,21 @@ object DealScoreCalculator {
             return DealScoreResult(-1, Band.NO_DATA, listOf(DealReason.NOT_ENOUGH_DATA))
         }
 
-        val last30 = sorted.filter { it.recordedAt >= now - 30L * DAY_MS }.ifEmpty { sorted }
+        // E8: no check in the last 30 days means there is no 30-day range at all.
+        // Stale all-time data must never be presented as a 30-day score (the spec
+        // sanctions a full-history fallback only for low90, never for low30/high30).
+        val last30 = sorted.filter { it.recordedAt >= now - 30L * DAY_MS }
+        if (last30.isEmpty()) {
+            return DealScoreResult(-1, Band.NO_DATA, listOf(DealReason.NOT_ENOUGH_DATA))
+        }
         val low30 = last30.minOf { it.price }
         val high30 = last30.maxOf { it.price }
         val avg30 = last30.map { it.price }.average()
-        val low90 = sorted.filter { it.recordedAt >= now - 90L * DAY_MS }.ifEmpty { sorted }
-            .minOf { it.price }
+        // E17: the low90 fallback (all available history) is flagged so the UI
+        // can say so, as the spec requires.
+        val last90 = sorted.filter { it.recordedAt >= now - 90L * DAY_MS }
+        val low90FromFullHistory = last90.isEmpty()
+        val low90 = (if (low90FromFullHistory) sorted else last90).minOf { it.price }
 
         val reasons = mutableListOf<DealReason>()
 
@@ -72,8 +90,10 @@ object DealScoreCalculator {
         } else {
             (RANGE_POINTS * (high30 - current) / (high30 - low30)).coerceIn(0.0, RANGE_POINTS)
         }
+        // E16: a flat range (low30 == high30 == current) is the 30-day low, not
+        // the low AND the high at once — one reason only.
         if (current <= low30) reasons += DealReason.AT_30_DAY_LOW
-        if (current >= high30) reasons += DealReason.AT_30_DAY_HIGH
+        else if (current >= high30) reasons += DealReason.AT_30_DAY_HIGH
 
         val belowAvgPoints = if (avg30 > 0) {
             ((avg30 - current) / avg30 * 2.0).coerceIn(0.0, 1.0) * BELOW_AVG_POINTS
@@ -81,16 +101,31 @@ object DealScoreCalculator {
         if (current < avg30) reasons += DealReason.BELOW_AVERAGE
         if (current > avg30) reasons += DealReason.ABOVE_AVERAGE
 
-        // Trend: price 7 days ago = last point at or before now-7d, else earliest point in the window.
+        // E7: trend reference = the point nearest to 7 days ago, and only when
+        // it is 4–10 days old. A sparse history (paused 3 weeks, then resumed)
+        // has no 7-day reference, so the trend is FLAT — never a 3-week-old
+        // move reported as "last 7 days". This also deletes the old dead-code
+        // fallback chain (audit #9 E25): the reference is either in-window or null.
         val weekAgo = now - 7L * DAY_MS
-        val reference = sorted.lastOrNull { it.recordedAt <= weekAgo }?.price
-            ?: sorted.firstOrNull { it.recordedAt >= weekAgo }?.price
-            ?: current
-        val trendPercent = if (reference != 0.0) (current - reference) / reference * 100.0 else 0.0
-        val trendPoints = when {
-            trendPercent < -FLAT_TREND_PERCENT -> { reasons += DealReason.FALLING; TREND_POINTS }
-            trendPercent > FLAT_TREND_PERCENT -> { reasons += DealReason.RISING; 0.0 }
-            else -> { reasons += DealReason.FLAT_TREND; FLAT_TREND_POINTS }
+        val referencePoint = sorted.minByOrNull { kotlin.math.abs(it.recordedAt - weekAgo) }
+        val referenceAge = referencePoint?.let { now - it.recordedAt }
+        val reference = if (referencePoint != null && referenceAge != null &&
+            referenceAge in TREND_REF_MIN_AGE_DAYS * DAY_MS..TREND_REF_MAX_AGE_DAYS * DAY_MS
+        ) {
+            referencePoint.price
+        } else {
+            null
+        }
+        val trendPoints = if (reference == null) {
+            reasons += DealReason.FLAT_TREND
+            FLAT_TREND_POINTS
+        } else {
+            val trendPercent = if (reference != 0.0) (current - reference) / reference * 100.0 else 0.0
+            when {
+                trendPercent < -FLAT_TREND_PERCENT -> { reasons += DealReason.FALLING; TREND_POINTS }
+                trendPercent > FLAT_TREND_PERCENT -> { reasons += DealReason.RISING; 0.0 }
+                else -> { reasons += DealReason.FLAT_TREND; FLAT_TREND_POINTS }
+            }
         }
 
         val nearLowPoints = when {
@@ -109,6 +144,6 @@ object DealScoreCalculator {
             total >= 40 -> Band.WAIT
             else -> Band.DONT_BUY
         }
-        return DealScoreResult(total, band, reasons)
+        return DealScoreResult(total, band, reasons, low90FromFullHistory)
     }
 }

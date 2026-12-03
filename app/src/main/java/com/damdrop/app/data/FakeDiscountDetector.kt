@@ -22,12 +22,16 @@ data class FakeDiscountResult(
  * pattern is present when the peak of the last 7 days is >= baseline * 1.10 AND the current
  * price is back at <= baseline * 1.02. An original price shown by the shop that exceeds
  * every recorded price is unverified. Fewer than 7 days of history or fewer than 3 price
- * points -> NOT_ENOUGH_DATA (never guess a verdict).
+ * points -> NOT_ENOUGH_DATA (never guess a verdict). The baseline window itself needs
+ * at least [MIN_BASELINE_POINTS] points: a one-point "median" is a single (possibly
+ * misread) price, and it must never fire CONFIRMED_FAKE (audit #9 E6).
  */
 object FakeDiscountDetector {
 
     const val MIN_HISTORY_DAYS = 7L
     const val MIN_POINTS = 3
+    /** Minimum points inside the 30 -> 7 day baseline window (audit #9 E6). */
+    const val MIN_BASELINE_POINTS = 2
     const val BASELINE_WINDOW_DAYS = 30L
     const val RECENT_WINDOW_DAYS = 7L
     const val RISE_FACTOR = 1.10
@@ -51,10 +55,14 @@ object FakeDiscountDetector {
         if (spanMs < MIN_HISTORY_DAYS * DAY_MS) {
             return FakeDiscountResult(FakeDiscountVerdict.NOT_ENOUGH_DATA, null, null, null, false)
         }
+        // E15: the baseline window ends *before* now-7d (until, not ..), so a point
+        // recorded at exactly now-7d is counted in the recent window only, never both.
+        // E6: a baseline of fewer than MIN_BASELINE_POINTS points is not a median —
+        // one possibly-misread point must never fire CONFIRMED_FAKE.
         val baselinePoints = sorted.filter {
-            it.recordedAt in (now - BASELINE_WINDOW_DAYS * DAY_MS)..(now - RECENT_WINDOW_DAYS * DAY_MS)
+            it.recordedAt in (now - BASELINE_WINDOW_DAYS * DAY_MS) until (now - RECENT_WINDOW_DAYS * DAY_MS)
         }
-        if (baselinePoints.isEmpty()) {
+        if (baselinePoints.size < MIN_BASELINE_POINTS) {
             return FakeDiscountResult(FakeDiscountVerdict.NOT_ENOUGH_DATA, null, null, null, false)
         }
         val baseline = median(baselinePoints.map { it.price })

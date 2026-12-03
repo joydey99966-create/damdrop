@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.damdrop.app.Constants
 import com.damdrop.app.Prefs
+import com.damdrop.app.R
 import com.damdrop.app.data.AppDatabase
 import com.damdrop.app.data.BestDeal
 import com.damdrop.app.data.BuyListTotal
@@ -16,16 +17,22 @@ import com.damdrop.app.data.Product
 import com.damdrop.app.data.ProductDrop
 import com.damdrop.app.data.ProductRepository
 import com.damdrop.app.data.StatsCalculator
+import com.damdrop.app.data.UrlNormalizer
 import com.damdrop.app.ui.share.DealCardData
 import com.damdrop.app.ui.share.DealCardPoint
 import com.damdrop.app.ui.share.ShareHelper
 import com.damdrop.app.util.ClipboardHelper
 import com.damdrop.app.util.DateUtils
+import com.damdrop.app.worker.CheckOutcome
+import com.damdrop.app.worker.Notifications
 import com.damdrop.app.worker.PriceChecker
 import com.damdrop.app.worker.WorkScheduler
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -117,7 +124,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 todayStartMillis = DateUtils.startOfTodayMillis(),
                 monthStartMillis = DateUtils.startOfMonthMillis(),
             )
+            // L15: the biggest-drop tab is TRACKING-only. A wishlist
+            // product with points from today must never appear there
+            // (audit #10) — filter the ranking here AND in the tab below.
+            val trackingIds = products.filter { it.status == Constants.STATUS_TRACKING }.map { it.id }.toSet()
             val dropsToday = BiggestDropCalculator.rankToday(byProduct, DateUtils.startOfTodayMillis())
+                .filter { it.productId in trackingIds }
             val buyTotals = BuyListTotals.compute(products, byProduct)
 
             val allRows = products.map { p -> toRow(p, byProduct[p.id].orEmpty()) }
@@ -128,7 +140,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 HomeTab.BUY_LIST -> allRows.filter { it.product.isBuyList }
                 HomeTab.BIGGEST_DROP -> {
                     val dropIds = dropsToday.map { it.productId }.toSet()
-                    allRows.filter { it.product.id in dropIds }
+                    allRows.filter { it.product.id in dropIds && it.product.status == Constants.STATUS_TRACKING }
                 }
             }
             val filtered = if (query.isBlank()) {
@@ -228,19 +240,43 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
+     * One-shot "check now" outcomes, surfaced to HomeScreen as a snackbar
+     * (audit F2). Emits string-resource ids; the screen resolves them.
+     * Nothing is emitted for OK / OUT_OF_STOCK (the list already updates).
+     * tryEmit, not emit: a snackbar must never suspend the check coroutine
+     * if the screen is not collecting (worst case a rapid second message
+     * is dropped, which is harmless here).
+     */
+    private val _checkMessages = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    val checkMessages: SharedFlow<Int> = _checkMessages.asSharedFlow()
+
+    /** Which "check skipped" message fits this product (paused wins over wishlist). */
+    private fun skippedMessageRes(product: Product): Int =
+        if (product.paused) R.string.v4_check_skipped_paused else R.string.v4_check_skipped_wishlist
+
+    /**
      * Per-product "Check now" — same logic as the background worker.
      * Guard (worker/notification audit, 3 Dec 2026): never check a paused
      * product or a wishlist product; the background worker skips both
      * (observeTrackingProducts filters paused=0 AND status TRACKING) and
-     * manual checks must match.
+     * manual checks must match. A skipped check is surfaced, not silent
+     * (audit F2); a failed check posts the existing failure notification.
      */
     fun checkNow(productId: Long) {
         viewModelScope.launch {
             val product = repository.getProduct(productId) ?: return@launch
-            if (product.paused || product.status != Constants.STATUS_TRACKING) return@launch
+            if (product.paused || product.status != Constants.STATUS_TRACKING) {
+                _checkMessages.tryEmit(skippedMessageRes(product))
+                return@launch
+            }
             _checkingIds.update { it + productId }
-            runCatching { PriceChecker.checkProduct(getApplication(), productId) }
+            val result = runCatching { PriceChecker.checkProduct(getApplication(), productId) }.getOrNull()
             _checkingIds.update { it - productId }
+            when (result?.outcome) {
+                CheckOutcome.SKIPPED -> _checkMessages.tryEmit(skippedMessageRes(product))
+                CheckOutcome.FAILED, null -> Notifications.showCheckFailed(getApplication(), product)
+                CheckOutcome.OK, CheckOutcome.OUT_OF_STOCK -> { /* already handled */ }
+            }
         }
     }
 
@@ -263,12 +299,22 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
      * the foreground, and Android 12+ shows a system toast on read.
      * The clipboard content is never stored — only the normalised URL
      * the user was already offered (Prefs.lastOfferedUrl).
+     *
+     * L6 (audit #10): a link that is already tracked is never offered —
+     * the banner must not prompt for a product the user already tracks.
+     * Both sides are normalised (stored URLs are normalised at add time,
+     * the clipboard URL by ClipboardHelper), so a tracked link with
+     * tracking params or a fragment still matches.
      */
     fun checkClipboard(context: Context) {
         if (!Prefs.clipboardEnabled(context)) return
         val url = ClipboardHelper.getClipboardUrl(context) ?: return
         if (url == Prefs.lastOfferedUrl(context)) return
-        _clipboardUrl.value = url
+        viewModelScope.launch {
+            val tracked = runCatching { repository.getAllProductsOnce() }.getOrNull().orEmpty()
+                .any { UrlNormalizer.normalize(it.url) == url }
+            if (!tracked) _clipboardUrl.value = url
+        }
     }
 
     /** Dismiss the clipboard banner; the same URL is never offered twice. */

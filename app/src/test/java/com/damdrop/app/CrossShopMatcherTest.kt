@@ -95,4 +95,51 @@ class CrossShopMatcherTest {
         assertTrue("unrelated similarity was $unrelated", unrelated < 0.5)
         assertEquals(0.0, CrossShopMatcher.jaroWinkler("", "abc"), 0.0)
     }
+
+    @Test fun `E9 different model with an extra token does not match`() {
+        // "Galaxy Watch 6 Classic" contains "Galaxy Watch 6" but is a different
+        // model (audit #9 E9: canonical F1 0.857 clears 0.85, so similarity
+        // alone is not enough — the reverse model-token check must reject it).
+        val classic = Candidate("Samsung Galaxy Watch 6 Classic", "Dazzle",
+            "https://www.dazzle.com.bd/p", 23_000.0, "৳")
+        val matches = CrossShopMatcher.match("Samsung Galaxy Watch 6", 22_400.0, currency, listOf(classic))
+        assertTrue(matches.isEmpty())
+        // Same for "Pro Max" vs "Pro".
+        val proMax = Candidate("Redmi Note 14 Pro Max 5G 8/128GB", "Dazzle",
+            "https://www.dazzle.com.bd/p", 29_990.0, "৳")
+        val matches2 = CrossShopMatcher.match("Redmi Note 14 Pro 5G 8/128GB", trackedPrice, currency, listOf(proMax))
+        assertTrue(matches2.isEmpty())
+    }
+
+    @Test fun `E10 decimal screen size 6-5 inch matches 6-5 and not 6-7 inch`() {
+        val same = Candidate("Samsung Galaxy S24 6.5", "Dazzle",
+            "https://www.dazzle.com.bd/p", 79_000.0, "৳")
+        val matches = CrossShopMatcher.match("Samsung Galaxy S24 6.5 inch", 80_000.0, currency, listOf(same))
+        assertEquals(1, matches.size)
+        val otherSize = Candidate("Samsung Galaxy S24 6.7 inch", "Dazzle",
+            "https://www.dazzle.com.bd/p", 79_000.0, "৳")
+        val noMatch = CrossShopMatcher.match("Samsung Galaxy S24 6.5 inch", 80_000.0, currency, listOf(otherSize))
+        assertTrue(noMatch.isEmpty())
+    }
+
+    @Test fun `E11 two-word colour Midnight Black matches Black but not Blue`() {
+        val black = Candidate("Samsung Galaxy S24 Black", "Dazzle",
+            "https://www.dazzle.com.bd/p", 79_000.0, "৳")
+        val matches = CrossShopMatcher.match("Samsung Galaxy S24 Midnight Black", 80_000.0, currency, listOf(black))
+        assertEquals(1, matches.size)
+        val blue = Candidate("Samsung Galaxy S24 Blue", "Dazzle",
+            "https://www.dazzle.com.bd/p", 79_000.0, "৳")
+        val noMatch = CrossShopMatcher.match("Samsung Galaxy S24 Black", 80_000.0, currency, listOf(blue))
+        assertTrue(noMatch.isEmpty())
+    }
+
+    @Test fun `E24 TB drive does not overwrite a GB drive`() {
+        // Tracked laptop has both 512GB SSD and 1TB HDD: storage stays 512 GB,
+        // so the 512GB-only candidate is the same storage and matches.
+        // (Without the fix the tracked storage reads 1024 GB and this rejects.)
+        val same = Candidate("HP Laptop 512GB", "Dazzle",
+            "https://www.dazzle.com.bd/p", 79_000.0, "৳")
+        val matches = CrossShopMatcher.match("HP Laptop 512GB 1TB", 80_000.0, currency, listOf(same))
+        assertEquals(1, matches.size)
+    }
 }

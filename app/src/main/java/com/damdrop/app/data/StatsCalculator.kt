@@ -8,9 +8,11 @@ data class BestDeal(
 )
 
 data class StatsResult(
-    /** Saved this month, one total per currency (never converted, never mixed). */
+    /** Saved this month, one total per currency (never converted, never mixed).
+     * A "" key means the currency was unknown (points with no currency); the UI
+     * renders it with no symbol — never default it to ৳, that would invent a currency. */
     val savedThisMonth: Map<String, Double>,
-    /** Saved all time, one total per currency. */
+    /** Saved all time, one total per currency ("" key: currency unknown, see above). */
     val savedAllTime: Map<String, Double>,
     /** TRACKING products with >= 2 price points. */
     val productsTracked: Int,
@@ -22,7 +24,9 @@ data class StatsResult(
     val averageDiscountPercent: Double?,
     /** Shop with the most TRACKING products; ties broken alphabetically. Null when none. */
     val mostTrackedShop: String?,
-    /** TRACKING product with the biggest % drop (tie -> larger ৳ saving). Null when none dropped. */
+    /** TRACKING product with the biggest % drop. On an exact % tie the larger saving
+     * wins ONLY when both candidates share a currency; across currencies the
+     * first-found candidate wins (amounts are incomparable). Null when none dropped. */
     val bestDeal: BestDeal?,
 )
 
@@ -72,15 +76,19 @@ object StatsCalculator {
                 val candidate = BestDeal(product.id, dropPercent, saved, currency)
                 if (bestDeal == null ||
                     candidate.dropPercent > bestDeal.dropPercent ||
-                    (candidate.dropPercent == bestDeal.dropPercent && candidate.dropAmount > bestDeal.dropAmount)
+                    (candidate.dropPercent == bestDeal.dropPercent &&
+                        candidate.currency == bestDeal.currency &&
+                        candidate.dropAmount > bestDeal.dropAmount)
                 ) {
                     bestDeal = candidate
                 }
             }
         }
 
+        // Blank shopDomain ("") can never win "most tracked shop" as an empty name.
         val mostTrackedShop = tracking
             .filter { (pointsByProduct[it.id] ?: emptyList()).size >= 2 }
+            .filter { it.shopDomain.isNotBlank() }
             .groupBy { it.shopDomain }
             .maxWithOrNull(
                 compareBy<Map.Entry<String, List<Product>>> { it.value.size }

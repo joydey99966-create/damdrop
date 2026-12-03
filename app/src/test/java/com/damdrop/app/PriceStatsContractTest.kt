@@ -38,6 +38,18 @@ class PriceStatsContractTest {
         assertEquals(setOf("৳", "$"), stats.currencies)
     }
 
+    @Test fun `mixed currencies report no low high or average`() {
+        // Lowest / highest / average across currencies would compare or average
+        // incomparable numbers (৳100 + $2 -> average 51.0), so they are null
+        // and the UI shows "—" instead of a mixed number.
+        val stats = PriceStatsCalculator.of(listOf(point(100.0, 1, "৳"), point(2.0, 2, "$")))
+        assertTrue(stats.currencyChanged)
+        assertEquals(setOf("৳", "$"), stats.currencies)
+        assertNull(stats.lowest)
+        assertNull(stats.highest)
+        assertNull(stats.average)
+    }
+
     @Test fun `average ignores order and uses all points`() {
         val stats = PriceStatsCalculator.of(listOf(point(30_000.0, 1), point(27_000.0, 2)))
         assertEquals(28_500.0, stats.average!!, 0.001)

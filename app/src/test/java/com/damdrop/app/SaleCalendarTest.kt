@@ -88,7 +88,7 @@ class SaleCalendarTest {
     }
 
     @Test fun `e fixed-year Eid event that already passed has no next occurrence`() {
-        val e = event("Eid-ul-Fitr Sale", 3, 20, year = 2026)
+        val e = event("Eid-ul-Fitr Sale", 3, 21, year = 2026)
         assertEquals(Int.MAX_VALUE, SaleCalendar.daysUntil(e, now))
         assertNull(SaleCalendar.nextEvent(listOf(e), now))
     }
@@ -101,9 +101,9 @@ class SaleCalendarTest {
         assertTrue(events.any { it.name == "Daraz 12.12" && it.month == 12 && it.day == 12 })
         assertTrue(events.any { it.name == "Pohela Boishakh Sale" && it.month == 4 && it.day == 14 })
         assertTrue(events.any { it.name == "Black Friday" })
-        assertTrue(events.any { it.name == "Eid-ul-Fitr Sale" && it.year == 2026 && it.month == 3 && it.day == 20 })
+        assertTrue(events.any { it.name == "Eid-ul-Fitr Sale" && it.year == 2026 && it.month == 3 && it.day == 21 })
         assertTrue(events.any { it.name == "Eid-ul-Fitr Sale" && it.year == 2027 && it.month == 3 && it.day == 10 })
-        assertTrue(events.any { it.name == "Eid-ul-Adha Sale" && it.year == 2026 && it.month == 5 && it.day == 27 })
+        assertTrue(events.any { it.name == "Eid-ul-Adha Sale" && it.year == 2026 && it.month == 5 && it.day == 28 })
         assertTrue(events.any { it.name == "Eid-ul-Adha Sale" && it.year == 2027 && it.month == 5 && it.day == 16 })
     }
 }
