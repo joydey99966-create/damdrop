@@ -102,7 +102,83 @@ abstract class AppDatabase : RoomDatabase() {
             db.execSQL("ALTER TABLE products ADD COLUMN dealScore INTEGER")
             db.execSQL("ALTER TABLE products ADD COLUMN dealBand TEXT")
             db.execSQL("ALTER TABLE products ADD COLUMN dealComputedAt INTEGER")
-            db.execSQL("CREATE TABLE IF NOT EXISTS sale_events (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, month INTEGER NOT NULL, day INTEGER NOT NULL, year INTEGER, shop TEXT NOT NULL, isBuiltIn INTEGER NOT NULL, enabled INTEGER NOT NULL)")
+            // Punch-list blocker 1: MIGRATION_1_2 created alertRiseEnabled with
+            // DEFAULT 1, but the Product entity defaults it to false (DEFAULT 0),
+            // and MIGRATION_2_3 only fixed the stored data, never the column
+            // default. SQLite cannot change a column default, so recreate the
+            // products table with the full v4 schema (alertRiseEnabled DEFAULT 0).
+            // Runs after the ALTERs above so the new columns exist to copy.
+            db.execSQL(
+                """
+                CREATE TABLE products_new (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    url TEXT NOT NULL,
+                    shopDomain TEXT NOT NULL,
+                    name TEXT NOT NULL,
+                    imageUrl TEXT,
+                    selectedPriceText TEXT NOT NULL,
+                    selector TEXT NOT NULL,
+                    xpath TEXT NOT NULL,
+                    elementTextFallback TEXT NOT NULL,
+                    currentPrice REAL,
+                    currency TEXT NOT NULL DEFAULT '',
+                    createdAt INTEGER NOT NULL,
+                    lastCheckedAt INTEGER,
+                    intervalMinutes INTEGER NOT NULL DEFAULT 15,
+                    lastCheckStatus TEXT NOT NULL DEFAULT 'never',
+                    consecutiveFailedChecks INTEGER NOT NULL DEFAULT 0,
+                    reselectNotified INTEGER NOT NULL DEFAULT 0,
+                    lastCheckedStatusMessage TEXT,
+                    alertDropEnabled INTEGER NOT NULL DEFAULT 1,
+                    alertRiseEnabled INTEGER NOT NULL DEFAULT 0,
+                    alertTargetEnabled INTEGER NOT NULL DEFAULT 1,
+                    targetPrice REAL,
+                    targetNotified INTEGER NOT NULL DEFAULT 0,
+                    thresholdPercent REAL NOT NULL DEFAULT 3.0,
+                    thresholdAbsolute REAL NOT NULL DEFAULT 50.0,
+                    status TEXT NOT NULL DEFAULT 'TRACKING',
+                    isBuyList INTEGER NOT NULL DEFAULT 0,
+                    note TEXT,
+                    reminderAt INTEGER,
+                    lastCrossShopSearchAt INTEGER,
+                    paused INTEGER NOT NULL DEFAULT 0,
+                    priceAtAdd REAL,
+                    originalShownPrice REAL,
+                    fakeVerdict TEXT,
+                    fakeBaseline REAL,
+                    fakeRealDiscount REAL,
+                    dealScore INTEGER,
+                    dealBand TEXT,
+                    dealComputedAt INTEGER
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                "INSERT INTO products_new (id, url, shopDomain, name, imageUrl, " +
+                    "selectedPriceText, selector, xpath, elementTextFallback, currentPrice, " +
+                    "currency, createdAt, lastCheckedAt, intervalMinutes, lastCheckStatus, " +
+                    "consecutiveFailedChecks, reselectNotified, lastCheckedStatusMessage, " +
+                    "alertDropEnabled, alertRiseEnabled, alertTargetEnabled, targetPrice, " +
+                    "targetNotified, thresholdPercent, thresholdAbsolute, status, isBuyList, " +
+                    "note, reminderAt, lastCrossShopSearchAt, paused, priceAtAdd, " +
+                    "originalShownPrice, fakeVerdict, fakeBaseline, fakeRealDiscount, " +
+                    "dealScore, dealBand, dealComputedAt) SELECT id, url, shopDomain, name, " +
+                    "imageUrl, selectedPriceText, selector, xpath, elementTextFallback, " +
+                    "currentPrice, currency, createdAt, lastCheckedAt, intervalMinutes, " +
+                    "lastCheckStatus, consecutiveFailedChecks, reselectNotified, " +
+                    "lastCheckedStatusMessage, alertDropEnabled, alertRiseEnabled, " +
+                    "alertTargetEnabled, targetPrice, targetNotified, thresholdPercent, " +
+                    "thresholdAbsolute, status, isBuyList, note, reminderAt, " +
+                    "lastCrossShopSearchAt, paused, priceAtAdd, originalShownPrice, " +
+                    "fakeVerdict, fakeBaseline, fakeRealDiscount, dealScore, dealBand, " +
+                    "dealComputedAt FROM products"
+            )
+            db.execSQL("DROP TABLE products")
+            db.execSQL("ALTER TABLE products_new RENAME TO products")
+            // Punch-list blocker 2: the SaleEvent entity defaults shop to "Daraz" and
+            // isBuiltIn/enabled to true, so the CREATE TABLE must carry those defaults
+            // or Room's migration validation fails on every 3 -> 4 upgrade.
+            db.execSQL("CREATE TABLE IF NOT EXISTS sale_events (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, month INTEGER NOT NULL, day INTEGER NOT NULL, year INTEGER, shop TEXT NOT NULL DEFAULT 'Daraz', isBuiltIn INTEGER NOT NULL DEFAULT 1, enabled INTEGER NOT NULL DEFAULT 1)")
             db.execSQL("CREATE TABLE IF NOT EXISTS coupons (shop TEXT NOT NULL, code TEXT NOT NULL, title TEXT NOT NULL, discountText TEXT, expiry TEXT, link TEXT, minSpend TEXT, importedAt INTEGER NOT NULL, PRIMARY KEY(shop, code))")
             db.execSQL("CREATE TABLE IF NOT EXISTS blocked_coupon_codes (shop TEXT NOT NULL, code TEXT NOT NULL, blockedAt INTEGER NOT NULL, PRIMARY KEY(shop, code))")
         }

@@ -37,6 +37,10 @@ class MigrationTest {
     @Test
     fun migrate3To4_addsStatusBuyListNoteReminderAndCrossShopColumnsWithDefaults() {
         val db = helper.createDatabase(dbName, 3)
+        // Punch-list blocker 3: the hand-built v3 table must carry the real v3
+        // defaults — currency DEFAULT '' (Product.currency = "") — and keep
+        // alertRiseEnabled DEFAULT 1, which is what a real MIGRATION_1_2-built
+        // DB has; MIGRATION_3_4's table recreation fixes it to 0.
         db.execSQL(
             """
             CREATE TABLE IF NOT EXISTS products (
@@ -50,7 +54,7 @@ class MigrationTest {
                 xpath TEXT NOT NULL,
                 elementTextFallback TEXT NOT NULL,
                 currentPrice REAL,
-                currency TEXT NOT NULL,
+                currency TEXT NOT NULL DEFAULT '',
                 createdAt INTEGER NOT NULL,
                 lastCheckedAt INTEGER,
                 intervalMinutes INTEGER NOT NULL DEFAULT 15,
@@ -111,8 +115,8 @@ class MigrationTest {
         assertNewColumns(migrated)
         migrated.query(
             "SELECT status, isBuyList, note, reminderAt, lastCrossShopSearchAt, paused, " +
-                "originalShownPrice, fakeVerdict, fakeBaseline, fakeRealDiscount, dealScore, " +
-                "dealBand, dealComputedAt FROM products WHERE id = 1",
+                "priceAtAdd, originalShownPrice, fakeVerdict, fakeBaseline, fakeRealDiscount, " +
+                "dealScore, dealBand, dealComputedAt FROM products WHERE id = 1",
         ).use { cursor ->
             assertTrue(cursor.moveToFirst())
             assertEquals("TRACKING", cursor.getString(0))
@@ -121,13 +125,14 @@ class MigrationTest {
             assertTrue(cursor.isNull(3))
             assertTrue(cursor.isNull(4))
             assertEquals(0, cursor.getInt(5)) // paused
-            assertTrue(cursor.isNull(6)) // originalShownPrice
-            assertTrue(cursor.isNull(7)) // fakeVerdict
-            assertTrue(cursor.isNull(8)) // fakeBaseline
-            assertTrue(cursor.isNull(9)) // fakeRealDiscount
-            assertTrue(cursor.isNull(10)) // dealScore
-            assertTrue(cursor.isNull(11)) // dealBand
-            assertTrue(cursor.isNull(12)) // dealComputedAt
+            assertTrue(cursor.isNull(6)) // priceAtAdd
+            assertTrue(cursor.isNull(7)) // originalShownPrice
+            assertTrue(cursor.isNull(8)) // fakeVerdict
+            assertTrue(cursor.isNull(9)) // fakeBaseline
+            assertTrue(cursor.isNull(10)) // fakeRealDiscount
+            assertTrue(cursor.isNull(11)) // dealScore
+            assertTrue(cursor.isNull(12)) // dealBand
+            assertTrue(cursor.isNull(13)) // dealComputedAt
         }
         migrated.query("SELECT price, currency FROM price_points WHERE id = 1").use { cursor ->
             assertTrue(cursor.moveToFirst())
@@ -155,6 +160,8 @@ class MigrationTest {
         // v4 columns the price-check pipeline writes (PriceCheckWorker):
         // paused + the stored fake-discount / deal-score results.
         assertEquals("0", columns["paused"])
+        assertTrue(columns.containsKey("priceAtAdd"))
+        assertNull(columns["priceAtAdd"])
         assertTrue(columns.containsKey("originalShownPrice"))
         assertNull(columns["originalShownPrice"])
         assertTrue(columns.containsKey("fakeVerdict"))
