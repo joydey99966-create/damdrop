@@ -1,4 +1,5 @@
 package com.damdrop.app.data
+import com.damdrop.app.Constants
 
 data class BestDeal(
     val productId: Long,

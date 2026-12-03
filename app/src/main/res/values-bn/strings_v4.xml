@@ -160,6 +160,7 @@
     <string name="v4_currency_bdt">টাকা (৳)</string>
     <string name="v4_currency_usd">ডলার ($)</string>
     <string name="v4_export_csv">CSV রপ্তানি করো</string>
+<string name="v4_export_failed">এক্সপোর্ট ব্যর্থ হয়েছে</string>
     <string name="v4_weekly_summary">সাপ্তাহিক সারাংশ</string>
     <string name="v4_features">ফিচার</string>
 

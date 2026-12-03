@@ -115,7 +115,15 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             _checkingAll,
             _checkingIds,
             _clipboardUrl,
-        ) { products, points, query, sort, tab, checkingAll, checkingIds, clipboardUrl ->
+        ) { args ->
+    val products = args[0] as List<Product>
+    val points = args[1] as List<PricePoint>
+    val query = args[2] as String
+    val sort = args[3] as SortOrder
+    val tab = args[4] as HomeTab
+    val checkingAll = args[5] as Boolean
+    val checkingIds = args[6] as Set<Long>
+    val clipboardUrl = args[7] as String?
             val byProduct = points.groupBy { it.productId }
             val now = System.currentTimeMillis()
             val stats = StatsCalculator.compute(

@@ -1,4 +1,7 @@
 package com.damdrop.app.ui.detail
+import kotlinx.coroutines.flow.asSharedFlow
+import com.damdrop.app.data.AlertType
+import com.damdrop.app.data.AlertEvent
 
 import android.app.Application
 import android.content.Context

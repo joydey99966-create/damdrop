@@ -276,8 +276,8 @@ object Notifications {
     /** v1 entry point: one alert event from the list-form [AlertDecider]. */
     fun notifyAlert(context: Context, product: Product, event: AlertEvent) {
         when (event.type) {
-            AlertType.DROP -> showPriceDrop(context, product, event.oldPrice, event.newPrice, percentChange(event.oldPrice, event.newPrice))
-            AlertType.RISE -> showPriceRise(context, product, event.oldPrice, event.newPrice, percentChange(event.oldPrice, event.newPrice))
+            AlertType.DROP -> showPriceDrop(context, product, event.oldPrice ?: event.newPrice, event.newPrice, percentChange(event.oldPrice ?: event.newPrice, event.newPrice))
+            AlertType.RISE -> showPriceRise(context, product, event.oldPrice ?: event.newPrice, event.newPrice, percentChange(event.oldPrice ?: event.newPrice, event.newPrice))
             AlertType.TARGET -> showTargetReached(context, product, event.newPrice, event.targetPrice ?: event.newPrice)
         }
     }

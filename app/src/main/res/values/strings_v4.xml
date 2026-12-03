@@ -163,6 +163,7 @@
     <string name="v4_currency_bdt">BDT (৳)</string>
     <string name="v4_currency_usd">USD ($)</string>
     <string name="v4_export_csv">Export CSV</string>
+<string name="v4_export_failed">Export failed</string>
     <string name="v4_weekly_summary">Weekly summary</string>
     <string name="v4_features">Features</string>
 

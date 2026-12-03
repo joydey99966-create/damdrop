@@ -1,4 +1,5 @@
 package com.damdrop.app.ui.components
+import com.damdrop.app.ui.theme.damDropSemantic
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

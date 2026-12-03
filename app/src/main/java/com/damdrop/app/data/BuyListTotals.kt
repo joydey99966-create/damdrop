@@ -1,4 +1,5 @@
 package com.damdrop.app.data
+import com.damdrop.app.Constants
 
 /** Totals for one currency: now, before (first-tracked), and saved = before - now. */
 data class BuyListTotal(val now: Double, val before: Double, val saved: Double)

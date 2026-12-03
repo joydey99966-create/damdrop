@@ -1,4 +1,5 @@
 package com.damdrop.app.ui.home
+import com.damdrop.app.ui.theme.damDropSemantic
 
 import android.app.Activity
 import android.content.Context

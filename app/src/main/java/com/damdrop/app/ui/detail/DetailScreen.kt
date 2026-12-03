@@ -1,4 +1,6 @@
 package com.damdrop.app.ui.detail
+import androidx.compose.material3.TextButton
+import com.damdrop.app.ui.theme.damDropSemantic
 
 import android.content.ClipData
 import android.content.ClipboardManager

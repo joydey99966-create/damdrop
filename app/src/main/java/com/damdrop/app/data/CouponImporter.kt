@@ -1,8 +1,10 @@
 package com.damdrop.app.data
 
+import androidx.room.Entity
 import java.time.LocalDate
 
 /** One discount code from the user's own local coupons file. Never downloaded, never invented. */
+@Entity(tableName = "coupons", primaryKeys = ["shop", "code"])
 data class Coupon(
     val shop: String,
     val code: String,
