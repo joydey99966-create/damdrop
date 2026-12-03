@@ -23,13 +23,26 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun saleEventDao(): SaleEventDao
     abstract fun couponDao(): CouponDao
 
-    /** All-or-nothing restore used by backup import. */
+    /**
+     * All-or-nothing restore used by backup import. The sale-event / coupon /
+     * blocked-code sections ride in the SAME transaction as the products, so a
+     * failure anywhere rolls everything back (previously they were inserted
+     * after this call returned, outside the transaction).
+     * The replace* flags say whether that section was present in the backup
+     * file — only then is the table wiped in REPLACE mode.
+     */
     @Transaction
     suspend fun restoreBackup(
         products: List<Product>,
         points: List<PricePoint>,
         events: List<CheckEvent>,
         replaceAll: Boolean,
+        saleEvents: List<SaleEvent> = emptyList(),
+        coupons: List<Coupon> = emptyList(),
+        blockedCodes: List<BlockedCouponCode> = emptyList(),
+        replaceSaleEvents: Boolean = false,
+        replaceCoupons: Boolean = false,
+        replaceBlockedCodes: Boolean = false,
     ) {
         if (replaceAll) {
             checkEventDao().deleteAll()
@@ -39,7 +52,16 @@ abstract class AppDatabase : RoomDatabase() {
         products.forEach { productDao().insertRestored(it) }
         points.forEach { pricePointDao().insertRestored(it) }
         events.forEach { checkEventDao().insertRestored(it) }
+        if (replaceAll) {
+            if (replaceSaleEvents) saleEventDao().deleteAll()
+            if (replaceCoupons) couponDao().deleteAll()
+            if (replaceBlockedCodes) couponDao().deleteAllBlocked()
+        }
+        if (saleEvents.isNotEmpty()) saleEventDao().insertAll(saleEvents)
+        if (coupons.isNotEmpty()) couponDao().insertAll(coupons)
+        blockedCodes.forEach { couponDao().insertBlocked(it) }
     }
+
 
     companion object {
         @Volatile private var INSTANCE: AppDatabase? = null
