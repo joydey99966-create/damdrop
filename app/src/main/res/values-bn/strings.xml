@@ -58,18 +58,7 @@
     <string name="status_out_of_stock">স্টক নেই</string>
     <string name="status_check_failed">যাচাই ব্যর্থ</string>
 
-    <string name="notif_channel_name">দামের সতর্কতা</string>
-    <string name="notif_channel_desc">ট্র্যাক করা দাম কমলে, বাড়লে বা আপনার টার্গেটে পৌঁছালে বিজ্ঞপ্তি।</string>
-    <string name="notif_drop_title">দাম কমেছে</string>
-    <string name="notif_drop_text">%1$s (%2$s): %3$s → %4$s</string>
-    <string name="notif_rise_title">দাম বেড়েছে</string>
-    <string name="notif_rise_text">%1$s (%2$s): %3$s → %4$s</string>
-    <string name="notif_target_title">টার্গেট দামে পৌঁছেছে</string>
-    <string name="notif_target_text">%1$s (%2$s): এখন %3$s, আপনার টার্গেট %4$s-এর সমান বা কম</string>
     <string name="notif_out_of_stock_title">স্টক নেই</string>
-    <string name="notif_out_of_stock_text">%1$s (%2$s) স্টকে নেই</string>
-    <string name="notif_reselect_title">আবার দাম সিলেক্ট করুন</string>
-    <string name="notif_reselect_text">%1$s (%2$s)-এর দাম পড়া যায়নি। ট্যাপ করে আবার সিলেক্ট করুন।</string>
 
     <!-- Settings: battery -->
     <string name="settings_title">সেটিংস</string>

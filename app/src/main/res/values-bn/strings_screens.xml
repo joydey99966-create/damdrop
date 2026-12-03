@@ -134,7 +134,6 @@
     <string name="screens_cancel">বাতিল করো</string>
     <string name="screens_save">সংরক্ষণ করো</string>
     <string name="screens_delete">মুছে ফেলো</string>
-    <string name="screens_undo">ফিরিয়ে আনো</string>
     <string name="screens_more_options">আরও</string>
     <!-- Audit #2, N6: dismiss button for the coupon import summary. -->
     <string name="screens_dismiss">সরিয়ে দাও</string>

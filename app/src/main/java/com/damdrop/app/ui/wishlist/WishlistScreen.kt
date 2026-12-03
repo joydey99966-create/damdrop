@@ -105,7 +105,7 @@ fun WishlistScreen(
     val uriHandler = LocalUriHandler.current
     val snackbarHostState = remember { SnackbarHostState() }
     val deletedLabel = stringResource(R.string.wishlist_deleted)
-    val undoLabel = stringResource(R.string.screens_undo)
+    val undoLabel = stringResource(R.string.v4_undo)
     val trackFailedLabel = stringResource(R.string.wishlist_track_failed)
 
     // Audit #2, L13: ONE effect drives the shared SnackbarHostState.

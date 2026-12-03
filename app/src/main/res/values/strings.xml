@@ -58,18 +58,7 @@
     <string name="status_out_of_stock">Out of stock</string>
     <string name="status_check_failed">Check failed</string>
 
-    <string name="notif_channel_name">Price alerts</string>
-    <string name="notif_channel_desc">Notifications when a tracked price drops, rises, or hits your target.</string>
-    <string name="notif_drop_title">Price dropped</string>
-    <string name="notif_drop_text">%1$s (%2$s): %3$s → %4$s</string>
-    <string name="notif_rise_title">Price rose</string>
-    <string name="notif_rise_text">%1$s (%2$s): %3$s → %4$s</string>
-    <string name="notif_target_title">Target price reached</string>
-    <string name="notif_target_text">%1$s (%2$s): now %3$s, at or below your target %4$s</string>
     <string name="notif_out_of_stock_title">Out of stock</string>
-    <string name="notif_out_of_stock_text">%1$s (%2$s) is out of stock</string>
-    <string name="notif_reselect_title">Re-select price</string>
-    <string name="notif_reselect_text">Couldn\'t read the price for %1$s (%2$s). Tap to re-select.</string>
 
     <!-- Settings: battery -->
     <string name="settings_title">Settings</string>

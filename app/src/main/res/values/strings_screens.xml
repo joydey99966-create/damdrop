@@ -136,7 +136,6 @@
     <string name="screens_cancel">Cancel</string>
     <string name="screens_save">Save</string>
     <string name="screens_delete">Delete</string>
-    <string name="screens_undo">Undo</string>
     <string name="screens_more_options">More options</string>
     <!-- Audit #2, N6: dismiss button for the coupon import summary. -->
     <string name="screens_dismiss">Dismiss</string>
