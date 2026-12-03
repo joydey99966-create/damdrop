@@ -4,7 +4,11 @@ package com.damdrop.app
 object Constants {
     // ---- WorkManager ----
     const val PRICE_CHECK_WORK_NAME = "damdrop_price_check"
-    const val CHECK_INTERVAL_MINUTES = 15L           // WorkManager minimum
+    const val CHECK_INTERVAL_MINUTES = 15L
+    const val WORK_TAG_PRICE_CHECK = PRICE_CHECK_WORK_NAME
+    const val WORK_TAG_DAILY = "damdrop_daily"
+    const val WORK_TAG_WEEKLY_DIGEST = "damdrop_weekly_digest"
+    const val REMINDER_WORK_PREFIX = "damdrop_reminder_"           // WorkManager minimum
     const val PAGE_LOAD_TIMEOUT_MS = 30_000L         // §3.2.1
     const val PAGE_RETRY_COUNT = 3                   // retries for async-rendered pages
     const val PAGE_RETRY_DELAY_MS = 1_500L
@@ -21,10 +25,14 @@ object Constants {
     const val DEFAULT_THRESHOLD_ABSOLUTE = 50.0      // OR ৳50, whichever first
 
     // ---- history ----
-    const val PRICE_HISTORY_RETENTION_MS = 365L * 24 * 60 * 60 * 1000  // 1 year (Phase 3 prune)
+    const val HISTORY_RETENTION_DAYS = 365L // 1 year (Phase 3 prune)
 
     // ---- failed checks ----
-    const val RESELECT_NOTIFY_AFTER_FAILURES = 3
+    const val FAILED_CHECK_NOTIFY_AFTER = 3
+
+    // Product lifecycle (Room v4).
+    const val STATUS_TRACKING = "TRACKING"
+    const val STATUS_WISHLIST = "WISHLIST"
 
     // ---- check status values ----
     const val STATUS_NEVER = "never"
@@ -33,7 +41,6 @@ object Constants {
     const val STATUS_OUT_OF_STOCK = "out_of_stock"
 
     // ---- notifications ----
-    const val PRICE_ALERT_CHANNEL_ID = "price_alerts"
     const val NOTIFICATION_GROUP_PREFIX = "product_"
     const val NOTIFICATION_REQUEST_CODE = 0
 
@@ -63,4 +70,12 @@ object Constants {
     const val PREF_DEFAULT_INTERVAL = "default_interval"
     const val PREF_DEFAULT_THRESHOLD_PERCENT = "default_threshold_percent"
     const val PREF_DEFAULT_THRESHOLD_ABSOLUTE = "default_threshold_absolute"
+    const val PREF_ALERTS_ENABLED = "alerts_enabled"
+    const val PREF_CLIPBOARD_ENABLED = "clipboard_enabled"
+    const val PREF_LAST_OFFERED_URL = "last_offered_url"
+    const val PREF_ONBOARDING_DONE = "onboarding_done"
+    const val PREF_SALE_REMINDERS = "sale_reminders"
+    const val PREF_WEEKLY_DIGEST = "weekly_digest"
+    const val PREF_BATTERY_EXEMPTION_ASKED = "battery_exemption_asked"
+    const val PREF_LAST_WEEKLY_DIGEST_AT = "last_weekly_digest_at"
 }

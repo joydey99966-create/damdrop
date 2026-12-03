@@ -1,17 +1,26 @@
 package com.damdrop.app.web
 
 /**
- * Background-check reader injected into a headless WebView. Reads the current price
- * from the stored selector/XPath with documented fallbacks. Returns JSON (string) via
- * evaluateJavascript callback. NOT injecting anything onto the page; pure read.
+ * Background-check reader injected into a headless WebView. Reads the
+ * current price from the stored selector / XPath, with documented
+ * fallbacks. Returns JSON via the `evaluateJavascript` callback:
+ * `{found, priceText, isStruckThrough, outOfStock, matchedBy, hasNumber}`.
  *
- * No Kotlin interpolation; no `$`; no backticks inside JS.
+ * Fallback order (never guess): (a) stored CSS selector, (b) stored XPath,
+ * (c) the previously saved element text, (d) a price-like element near the
+ * product title. A struck-through element is never returned as the price.
+ * Out-of-stock phrases are checked in English and Bangla — a bare "শেষ"
+ * is deliberately NOT used: it means "end/finished" and false-positives on
+ * ordinary pages ("শেষ তারিখ", …). Pure read; nothing is injected onto
+ * the page beyond the function definition.
+ *
+ * No Kotlin interpolation; no `$`; no backticks inside the JS.
  */
 const val READ_PRICE_FN_JS: String = """
 (function() {
   var STRIKE_CLASS = /(strike|crossed|strikethrough|strike-through|line-through|old-price|price-old|original-price|compare-at|was-price|list-price|mrp)/i;
   var DIGIT = '[0-9০-৯]';
-  var NUM_RE = new RegExp(DIGIT + '[0-9০-৯\\\\s.,]*' + DIGIT + '|' + DIGIT);
+  var NUM_RE = new RegExp(DIGIT + '[0-9০-৯\\s.,]*' + DIGIT + '|' + DIGIT);
 
   function hasStrikeStyle(node) {
     try { var cs = window.getComputedStyle(node); var td = (cs.textDecorationLine || cs.textDecoration || ''); if (td.indexOf('line-through') !== -1) { return true; } } catch (e) {}
@@ -44,12 +53,10 @@ const val READ_PRICE_FN_JS: String = """
     var best = null;
     for (var i = 0; i < all.length && i < 5000; i++) {
       var el = all[i];
-      if (el.children && el.children.length > 0) { /* still allow if own text matches */ }
       var t = norm(readEl(el));
       if (t === target) { if (NUM_RE.test(t)) { return el; } if (!best) { best = el; } }
     }
     if (best) { return best; }
-    // looser: contains the saved text
     for (var j = 0; j < all.length && j < 5000; j++) {
       var t2 = norm(readEl(all[j]));
       if (t2.indexOf(target) !== -1 && NUM_RE.test(t2)) { return all[j]; }
@@ -71,12 +78,11 @@ const val READ_PRICE_FN_JS: String = """
       if (!NUM_RE.test(t)) { continue; }
       if (isStruck(el)) { continue; }
       var score = 0;
-      if (/(price|cost|amount|৳|rs|tk|bdt|usd|inr|\$|€|£|₹)/i.test(t + ' ' + (el.getAttribute('class') || '') + ' ' + (el.getAttribute('id') || ''))) { score += 5; }
+      if (/(price|cost|amount|৳|rs|tk|bdt|usd|inr|\\$|€|£|₹)/i.test(t + ' ' + (el.getAttribute('class') || '') + ' ' + (el.getAttribute('id') || ''))) { score += 5; }
       if (titleRect) { try { var r = el.getBoundingClientRect(); var dy = Math.abs(r.top - titleRect.bottom); score += Math.max(0, 1000 - dy); } catch (e2) {} }
       if (score > bestScore) { bestScore = score; best = el; }
     }
     if (best) { return best; }
-    // last resort: any element in body with a number
     var any = document.querySelectorAll('body *');
     for (var k = 0; k < any.length && k < 5000; k++) {
       var tk = readEl(any[k]);
@@ -87,7 +93,7 @@ const val READ_PRICE_FN_JS: String = """
 
   function pageOutOfStock() {
     var t = norm((document.body && document.body.innerText) || '');
-    var phrases = ['out of stock', 'out-of-stock', 'sold out', 'currently unavailable', 'স্টক নেই', 'স্টকে নেই', 'স্টক আউট', 'মজুদ নেই'];
+    var phrases = ['out of stock', 'out-of-stock', 'sold out', 'currently unavailable', 'স্টক নেই', 'স্টকে নেই', 'স্টক আউট', 'স্টক শেষ', 'মজুদ নেই', 'শেষ হয়ে গেছে'];
     for (var i = 0; i < phrases.length; i++) { if (t.indexOf(norm(phrases[i])) !== -1) { return true; } }
     return false;
   }
@@ -102,8 +108,8 @@ const val READ_PRICE_FN_JS: String = """
     var text = el ? readEl(el) : '';
     return {
       found: !!el,
-      text: text,
-      struckThrough: el ? isStruck(el) : false,
+      priceText: text,
+      isStruckThrough: el ? isStruck(el) : false,
       outOfStock: pageOutOfStock(),
       matchedBy: matchedBy,
       hasNumber: new RegExp(DIGIT).test(text)

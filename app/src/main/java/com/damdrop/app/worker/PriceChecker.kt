@@ -11,6 +11,8 @@ import com.damdrop.app.data.AlertDecider
 import com.damdrop.app.data.AlertType
 import com.damdrop.app.data.AppDatabase
 import com.damdrop.app.data.CheckEvent
+import com.damdrop.app.data.DealScoreCalculator
+import com.damdrop.app.data.FakeDiscountDetector
 import com.damdrop.app.data.PricePoint
 import com.damdrop.app.data.PriceParser
 import com.damdrop.app.data.Product
@@ -162,6 +164,13 @@ object PriceChecker {
         // decide alerts BEFORE mutating targetNotified
         val events = AlertDecider.decide(prevPrice, newPrice, product, currency, targetAlreadyNotified = targetNotified)
 
+
+    // Deal score + fake-discount verdict from the price history (Phase B).
+    // The background read has no fresh shown-original price, so the stored
+    // originalShownPrice is reused for the fake-discount check.
+    val points = db.pricePointDao().getForProduct(product.id)
+    val fake = FakeDiscountDetector.detect(points, newPrice, product.originalShownPrice)
+    val deal = DealScoreCalculator.calculate(points, newPrice, fake.verdict, now)
         db.productDao().update(
             product.copy(
                 currentPrice = newPrice,
@@ -172,11 +181,24 @@ object PriceChecker {
                 reselectNotified = false,
                 lastCheckedStatusMessage = null,
                 targetNotified = if (reachedTarget) true else false,
+        originalShownPrice = product.originalShownPrice,
+        fakeVerdict = fake.verdict.name,
+        fakeBaseline = fake.baseline,
+        fakeRealDiscount = fake.realDiscountPercent,
+        dealScore = deal.score.takeIf { it >= 0 },
+        dealBand = deal.band.name.takeIf { deal.band != DealScoreCalculator.Band.NO_DATA },
+        dealComputedAt = now,
             )
         )
 
         Notifications.ensureChannel(appContext)
+        // A halved/doubled price is a suspicious read, not a real deal:
+    // record it, but never alert on it (kit rule, AlertDecision.SUSPICIOUS_CHANGE).
+    val suspicious = prevPrice != null && prevPrice > 0 &&
+        abs(newPrice - prevPrice) >= prevPrice * Constants.SUSPICIOUS_CHANGE_FACTOR
+    if (!suspicious) {
         for (e in events) Notifications.notifyAlert(appContext, product, e)
+    }
     }
 
     // ---------------- out of stock ----------------

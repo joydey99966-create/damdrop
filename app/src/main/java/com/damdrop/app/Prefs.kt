@@ -29,4 +29,60 @@ object Prefs {
     fun setDefaultThresholdAbsolute(context: Context, v: Double) {
         p(context).edit().putString(Constants.PREF_DEFAULT_THRESHOLD_ABSOLUTE, v.toString()).apply()
     }
+
+    fun alertsEnabled(context: Context): Boolean =
+        p(context).getBoolean(Constants.PREF_ALERTS_ENABLED, true)
+
+    fun setAlertsEnabled(context: Context, v: Boolean) {
+        p(context).edit().putBoolean(Constants.PREF_ALERTS_ENABLED, v).apply()
+    }
+
+    fun clipboardEnabled(context: Context): Boolean =
+        p(context).getBoolean(Constants.PREF_CLIPBOARD_ENABLED, true)
+
+    fun setClipboardEnabled(context: Context, v: Boolean) {
+        p(context).edit().putBoolean(Constants.PREF_CLIPBOARD_ENABLED, v).apply()
+    }
+
+    fun lastOfferedUrl(context: Context): String? =
+        p(context).getString(Constants.PREF_LAST_OFFERED_URL, null)
+
+    fun setLastOfferedUrl(context: Context, v: String?) {
+        p(context).edit().putString(Constants.PREF_LAST_OFFERED_URL, v).apply()
+    }
+
+    fun onboardingDone(context: Context): Boolean =
+        p(context).getBoolean(Constants.PREF_ONBOARDING_DONE, false)
+
+    fun setOnboardingDone(context: Context, v: Boolean) {
+        p(context).edit().putBoolean(Constants.PREF_ONBOARDING_DONE, v).apply()
+    }
+
+    fun saleRemindersEnabled(context: Context): Boolean =
+        p(context).getBoolean(Constants.PREF_SALE_REMINDERS, true)
+
+    fun setSaleRemindersEnabled(context: Context, v: Boolean) {
+        p(context).edit().putBoolean(Constants.PREF_SALE_REMINDERS, v).apply()
+    }
+
+    fun weeklyDigestEnabled(context: Context): Boolean =
+        p(context).getBoolean(Constants.PREF_WEEKLY_DIGEST, true)
+
+    fun setWeeklyDigestEnabled(context: Context, v: Boolean) {
+        p(context).edit().putBoolean(Constants.PREF_WEEKLY_DIGEST, v).apply()
+    }
+
+    fun batteryExemptionAsked(context: Context): Boolean =
+        p(context).getBoolean(Constants.PREF_BATTERY_EXEMPTION_ASKED, false)
+
+    fun setBatteryExemptionAsked(context: Context, v: Boolean) {
+        p(context).edit().putBoolean(Constants.PREF_BATTERY_EXEMPTION_ASKED, v).apply()
+    }
+
+    fun lastWeeklyDigestAt(context: Context): Long =
+        p(context).getLong(Constants.PREF_LAST_WEEKLY_DIGEST_AT, 0L)
+
+    fun setLastWeeklyDigestAt(context: Context, v: Long) {
+        p(context).edit().putLong(Constants.PREF_LAST_WEEKLY_DIGEST_AT, v).apply()
+    }
 }

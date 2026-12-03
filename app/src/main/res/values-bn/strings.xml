@@ -145,4 +145,29 @@
     <string name="about_version">সংস্করণ %1$s</string>
     <string name="about_text">ব্যক্তিগত ব্যবহারের জন্য — কোনো অ্যাকাউন্ট নেই, কোনো সার্ভার নেই, ডেটা আপনার ফোনেই থাকে।</string>
     <string name="retry">আবার চেষ্টা করুন</string>
+
+    <!-- Notification channels and worker notifications (Phase B, VERIFICATION 4.7). -->
+    <string name="notif_channel_alerts_name">দামের সতর্কতা</string>
+    <string name="notif_channel_alerts_desc">দাম কমা, বাড়া, লক্ষ্যে পৌঁছানো ও যাচাইয়ের সমস্যা</string>
+    <string name="notif_channel_reminders_name">রিমাইন্ডার</string>
+    <string name="notif_channel_reminders_desc">আপনার সেট করা পণ্যের রিমাইন্ডার</string>
+    <string name="notif_channel_sales_name">সেল ও সাপ্তাহিক সারাংশ</string>
+    <string name="notif_channel_sales_desc">সেলের রিমাইন্ডার ও সপ্তাহের সবচেয়ে বড় দাম কমার সারাংশ</string>
+    <string name="notif_check_failed_title">দাম যাচাই করা যায়নি</string>
+    <string name="notif_check_failed_body">%1$s লোড করা যায়নি। আমরা পরে আবার চেষ্টা করব।</string>
+    <string name="notif_out_of_stock_body">%1$s এখন স্টকে নেই। আমরা যাচাই চালিয়ে যাব।</string>
+    <string name="notif_price_drop_title">দাম কমেছে</string>
+    <string name="notif_price_drop_body">%1$s এখন %3$s, আগে ছিল %2$s (%4$s)।</string>
+    <string name="notif_price_rise_title">দাম বেড়েছে</string>
+    <string name="notif_price_rise_body">%1$s এখন %3$s, আগে ছিল %2$s (%4$s)।</string>
+    <string name="notif_reminder_title">রিমাইন্ডার: %1$s</string>
+    <string name="notif_reminder_body">%1$s: %2$s</string>
+    <string name="notif_reselect_needed_title">আবার দামটি বেছে নিন</string>
+    <string name="notif_reselect_needed_body">%1$s-এ দামটি আর খুঁজে পাওয়া যাচ্ছে না। আবার বেছে নিতে ট্যাপ করুন।</string>
+    <string name="notif_sale_reminder_title">শীঘ্রই সেল: %1$s</string>
+    <string name="notif_sale_reminder_body">%1$s শীঘ্রই শুরু হচ্ছে। আপনি %2$dটি পণ্য ট্র্যাক করছেন।</string>
+    <string name="notif_target_reached_title">লক্ষ্যের দামে পৌঁছেছে</string>
+    <string name="notif_target_reached_body">%1$s এখন %2$s — আপনার লক্ষ্যের দাম।</string>
+    <string name="notif_weekly_digest_title">সপ্তাহের দাম কমেছে (%1$d)</string>
+    <string name="notif_weekly_digest_body">এই সপ্তাহে আপনার %1$dটি পণ্যের দাম কমেছে। সেরা ডিল: %2$s।</string>
 </resources>

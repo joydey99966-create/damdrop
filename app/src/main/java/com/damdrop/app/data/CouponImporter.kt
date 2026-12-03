@@ -1,8 +1,10 @@
 package com.damdrop.app.data
 
 import java.time.LocalDate
+import androidx.room.Entity
 
 /** One discount code from the user's own local coupons file. Never downloaded, never invented. */
+@Entity(tableName = "coupons", primaryKeys = ["shop", "code"])
 data class Coupon(
     val shop: String,
     val code: String,
@@ -12,6 +14,14 @@ data class Coupon(
     val link: String?,
     val minSpend: String?,
     val importedAt: Long = System.currentTimeMillis(),
+)
+
+/** A shop+code the user blocked. Survives re-imports, backup restores and app updates. */
+@Entity(tableName = "blocked_coupon_codes", primaryKeys = ["shop", "code"])
+data class BlockedCouponCode(
+    val shop: String,
+    val code: String,
+    val blockedAt: Long = System.currentTimeMillis(),
 )
 
 /** Import summary: imported = visible coupons for tracked shops. */

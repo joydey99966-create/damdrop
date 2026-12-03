@@ -2,6 +2,7 @@ package com.damdrop.app.util
 
 import android.content.ClipboardManager
 import android.content.Context
+import com.damdrop.app.data.UrlNormalizer
 
 /**
  * Foreground-only clipboard reading for the clipboard-link banner.

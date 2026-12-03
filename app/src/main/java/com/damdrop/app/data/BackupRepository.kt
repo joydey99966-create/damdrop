@@ -5,6 +5,7 @@ import android.net.Uri
 import com.damdrop.app.Constants
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalDate
 
 enum class ImportMode { REPLACE, MERGE }
 
@@ -18,6 +19,9 @@ object BackupRepository {
         val products = db.productDao().getAllOnce()
         val points = db.pricePointDao().getAllOnce()
         val events = db.checkEventDao().getAllOnce()
+    val saleEvents = db.saleEventDao().getAll()
+    val coupons = db.couponDao().getAll()
+    val blockedCodes = db.couponDao().getBlocked()
 
         val root = JSONObject().apply {
             put("format", "DamDropBackup")
@@ -26,8 +30,47 @@ object BackupRepository {
             put("products", JSONArray().apply { products.forEach { put(productJson(it)) } })
             put("pricePoints", JSONArray().apply { points.forEach { put(pointJson(it)) } })
             put("checkEvents", JSONArray().apply { events.forEach { put(eventJson(it)) } })
+        put("saleEvents", JSONArray().apply { saleEvents.forEach { put(saleEventJson(it)) } })
+        put("coupons", JSONArray().apply { coupons.forEach { put(couponJson(it)) } })
+        put("blockedCodes", JSONArray().apply { blockedCodes.forEach { put(blockedCodeJson(it)) } })
         }
         return root.toString(2)
+    }
+
+    /**
+     * One row per product, UTF-8 with a BOM so spreadsheet apps read Bangla text.
+     * Export-only: CSV is never imported back.
+     */
+    suspend fun exportCsv(context: Context): String {
+        val db = AppDatabase.getInstance(context)
+        val products = db.productDao().getAllOnce()
+        val bom = 65279.toChar()
+        val nl = 10.toChar()
+        val header = "id,name,url,shopDomain,status,isBuyList,currentPrice,currency,priceAtAdd,targetPrice,createdAt,lastCheckedAt,lastCheckStatus"
+        val rows = products.joinToString(nl.toString()) { p ->
+            listOf(
+                p.id.toString(),
+                csvCell(p.name),
+                csvCell(p.url),
+                csvCell(p.shopDomain),
+                p.status,
+                if (p.isBuyList) "1" else "0",
+                p.currentPrice?.toString() ?: "",
+                csvCell(p.currency),
+                p.priceAtAdd?.toString() ?: "",
+                p.targetPrice?.toString() ?: "",
+                p.createdAt.toString(),
+                p.lastCheckedAt?.toString() ?: "",
+                csvCell(p.lastCheckStatus),
+            ).joinToString(",")
+        }
+        return "$bom$header$nl$rows$nl"
+    }
+
+    private fun csvCell(value: String): String {
+        val quote = 34.toChar()
+        val needsQuotes = value.contains(",") || value.contains(quote) || value.any { it.code < 32 }
+        return if (needsQuotes) quote + value.replace(quote.toString(), quote.toString() + quote) + quote else value
     }
 
     /** Parse + validate BEFORE touching Room. Invalid JSON changes nothing. */
@@ -64,7 +107,18 @@ object BackupRepository {
             savedEvents = events.filter { it.productId in keepIds }
         }
 
-        db.restoreBackup(savedProducts, savedPoints, savedEvents, mode == ImportMode.REPLACE)
+        val saleEvents = parseOptionalArray(root, "saleEvents").map { parseSaleEvent(it) }
+    val coupons = parseOptionalArray(root, "coupons").map { parseCoupon(it) }
+    val blockedCodes = parseOptionalArray(root, "blockedCodes").map { parseBlockedCode(it) }
+    db.restoreBackup(savedProducts, savedPoints, savedEvents, mode == ImportMode.REPLACE)
+    if (mode == ImportMode.REPLACE) {
+        if (root.has("saleEvents")) db.saleEventDao().deleteAll()
+        if (root.has("coupons")) db.couponDao().deleteAll()
+        if (root.has("blockedCodes")) db.couponDao().deleteAllBlocked()
+    }
+    if (saleEvents.isNotEmpty()) db.saleEventDao().insertAll(saleEvents)
+    if (coupons.isNotEmpty()) db.couponDao().insertAll(coupons)
+    blockedCodes.forEach { db.couponDao().insertBlocked(it) }
         return ImportResult(savedProducts.size, savedPoints.size, savedEvents.size, skipped)
     }
 
@@ -72,6 +126,11 @@ object BackupRepository {
 
     private fun parseArray(root: JSONObject, key: String): List<JSONObject> {
         val arr = root.optJSONArray(key) ?: throw IllegalArgumentException("Missing $key")
+        return (0 until arr.length()).map { arr.getJSONObject(it) }
+    }
+    /** Same as parseArray, but a section added in a later backup version may be absent. */
+    private fun parseOptionalArray(root: JSONObject, key: String): List<JSONObject> {
+        val arr = root.optJSONArray(key) ?: return emptyList()
         return (0 until arr.length()).map { arr.getJSONObject(it) }
     }
 
@@ -103,6 +162,20 @@ object BackupRepository {
             targetNotified = o.optBoolean("targetNotified", false),
             thresholdPercent = o.optDouble("thresholdPercent", Constants.DEFAULT_THRESHOLD_PERCENT),
             thresholdAbsolute = o.optDouble("thresholdAbsolute", Constants.DEFAULT_THRESHOLD_ABSOLUTE),
+        status = o.optString("status", Constants.STATUS_TRACKING),
+        isBuyList = o.optBoolean("isBuyList", false),
+        note = o.optString("note").takeIf { it.isNotEmpty() },
+        reminderAt = if (o.isNull("reminderAt")) null else o.optLong("reminderAt"),
+        lastCrossShopSearchAt = if (o.isNull("lastCrossShopSearchAt")) null else o.optLong("lastCrossShopSearchAt"),
+        paused = o.optBoolean("paused", false),
+        priceAtAdd = o.opt("priceAtAdd")?.let { num("priceAtAdd") }?.takeIf { !it.isNaN() },
+        originalShownPrice = o.opt("originalShownPrice")?.let { num("originalShownPrice") }?.takeIf { !it.isNaN() },
+        fakeVerdict = o.optString("fakeVerdict").takeIf { it.isNotEmpty() },
+        fakeBaseline = o.opt("fakeBaseline")?.let { num("fakeBaseline") }?.takeIf { !it.isNaN() },
+        fakeRealDiscount = o.opt("fakeRealDiscount")?.let { num("fakeRealDiscount") }?.takeIf { !it.isNaN() },
+        dealScore = o.opt("dealScore")?.let { o.optInt("dealScore") },
+        dealBand = o.optString("dealBand").takeIf { it.isNotEmpty() },
+        dealComputedAt = if (o.isNull("dealComputedAt")) null else o.optLong("dealComputedAt"),
         )
     }
 
@@ -125,6 +198,34 @@ object BackupRepository {
 
     // ---- serialization ----
 
+    private fun parseSaleEvent(o: JSONObject): SaleEvent = SaleEvent(
+        id = o.optLong("id", 0),
+        name = o.optString("name"),
+        month = o.optInt("month", 1),
+        day = o.optInt("day", 1),
+        year = if (o.isNull("year")) null else o.optInt("year"),
+        shop = o.optString("shop", "Daraz"),
+        isBuiltIn = o.optBoolean("isBuiltIn", false),
+        enabled = o.optBoolean("enabled", true),
+    )
+
+    private fun parseCoupon(o: JSONObject): Coupon = Coupon(
+        shop = o.optString("shop"),
+        code = o.optString("code"),
+        title = o.optString("title"),
+        discountText = o.optString("discountText").takeIf { it.isNotEmpty() },
+        expiry = o.optString("expiry").takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it) },
+        link = o.optString("link").takeIf { it.isNotEmpty() },
+        minSpend = o.optString("minSpend").takeIf { it.isNotEmpty() },
+        importedAt = o.optLong("importedAt", System.currentTimeMillis()),
+    )
+
+    private fun parseBlockedCode(o: JSONObject): BlockedCouponCode = BlockedCouponCode(
+        shop = o.optString("shop"),
+        code = o.optString("code"),
+        blockedAt = o.optLong("blockedAt", System.currentTimeMillis()),
+    )
+
     private fun productJson(p: Product) = JSONObject().apply {
         put("id", p.id); put("url", p.url); put("shopDomain", p.shopDomain); put("name", p.name)
         put("imageUrl", p.imageUrl.orEmpty()); put("selectedPriceText", p.selectedPriceText)
@@ -137,6 +238,20 @@ object BackupRepository {
         put("alertTargetEnabled", p.alertTargetEnabled); put("targetPrice", p.targetPrice)
         put("targetNotified", p.targetNotified); put("thresholdPercent", p.thresholdPercent)
         put("thresholdAbsolute", p.thresholdAbsolute)
+        put("status", p.status)
+        put("isBuyList", p.isBuyList)
+        put("note", p.note)
+        put("reminderAt", p.reminderAt)
+        put("lastCrossShopSearchAt", p.lastCrossShopSearchAt)
+        put("paused", p.paused)
+        put("priceAtAdd", p.priceAtAdd)
+        put("originalShownPrice", p.originalShownPrice)
+        put("fakeVerdict", p.fakeVerdict)
+        put("fakeBaseline", p.fakeBaseline)
+        put("fakeRealDiscount", p.fakeRealDiscount)
+        put("dealScore", p.dealScore)
+        put("dealBand", p.dealBand)
+        put("dealComputedAt", p.dealComputedAt)
     }
 
     private fun pointJson(p: PricePoint) = JSONObject().apply {
@@ -146,6 +261,34 @@ object BackupRepository {
 
     private fun eventJson(e: CheckEvent) = JSONObject().apply {
         put("id", e.id); put("productId", e.productId); put("type", e.type); put("recordedAt", e.recordedAt)
+    }
+
+    private fun saleEventJson(e: SaleEvent) = JSONObject().apply {
+        put("id", e.id)
+        put("name", e.name)
+        put("month", e.month)
+        put("day", e.day)
+        put("year", e.year)
+        put("shop", e.shop)
+        put("isBuiltIn", e.isBuiltIn)
+        put("enabled", e.enabled)
+    }
+
+    private fun couponJson(c: Coupon) = JSONObject().apply {
+        put("shop", c.shop)
+        put("code", c.code)
+        put("title", c.title)
+        put("discountText", c.discountText)
+        put("expiry", c.expiry?.toString())
+        put("link", c.link)
+        put("minSpend", c.minSpend)
+        put("importedAt", c.importedAt)
+    }
+
+    private fun blockedCodeJson(b: BlockedCouponCode) = JSONObject().apply {
+        put("shop", b.shop)
+        put("code", b.code)
+        put("blockedAt", b.blockedAt)
     }
 }
 

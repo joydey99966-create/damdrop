@@ -1,9 +1,22 @@
-﻿package com.damdrop.app.web
+package com.damdrop.app.web
 
 /**
- * Injected after every page load. Enables tap-to-select: any element the user taps is
- * highlighted, its text + generated CSS selector + XPath + struck-through info is collected,
- * and posted as JSON to the Android `Android.postMessage` bridge.
+ * Injected after every page load in the add-product WebView. Enables
+ * manual tap-to-select: the price-like text nearest the tapped element is
+ * highlighted with a teal outline, and the selection is reported to the
+ * Android bridge.
+ *
+ * The bridge call is `window.Android.onPriceTapped(priceText, selector,
+ * xpath, elementText, isStruckThrough)`. For compatibility with the
+ * existing add-product bridge, the same selection is ALSO posted as JSON
+ * via `window.Android.postMessage(json)` when that method exists (it
+ * carries the page name, image, shop and URL the confirm bar needs).
+ * Both calls are guarded: a bridge that implements only one of them still
+ * works, and a missing bridge never breaks the page.
+ *
+ * A struck-through element gets a red outline instead of teal, so the user
+ * can see at a glance that they tapped the crossed-out original price and
+ * should tap the real selling price instead.
  *
  * No Kotlin string interpolation is used inside; no `$` in JS; no backticks.
  */
@@ -15,13 +28,13 @@ const val TAP_TO_SELECT_JS: String = """
   var style = document.createElement('style');
   style.id = '__damdrop_style';
   style.textContent =
-    '.damdrop-highlight{outline:3px solid #009688 !important;outline-offset:1px !important;background-color:rgba(0,150,136,0.12) !important;}' +
+    '.damdrop-highlight{outline:3px solid #06A59D !important;outline-offset:1px !important;background-color:rgba(6,165,157,0.12) !important;}' +
     '.damdrop-highlight-bad{outline:3px solid #B3261E !important;outline-offset:1px !important;background-color:rgba(179,38,30,0.12) !important;}';
   (document.head || document.documentElement).appendChild(style);
 
   function cssEscape(s) {
     if (window.CSS && CSS.escape) { return CSS.escape(s); }
-    return String(s).replace(/[^a-zA-Z0-9_-]/g, '\\\\${'$'}&');
+    return String(s).replace(/[^a-zA-Z0-9_-]/g, '\\\$&');
   }
 
   function cssPath(el) {
@@ -83,17 +96,13 @@ const val TAP_TO_SELECT_JS: String = """
       var cls = (node.getAttribute('class') || '') + ' ' + (node.getAttribute('style') || '');
       return STRIKE_CLASS.test(cls);
     }
-    // 1) tapped element itself is a struck tag
     var tag = el.tagName.toLowerCase();
     if (tag === 'del' || tag === 's' || tag === 'strike') { return true; }
-    // 2) tapped element is INSIDE a struck element
     if (el.closest) {
       var anc = el.closest('del, s, strike');
       if (anc) { return true; }
     }
-    // 3) tapped element (or a descendant) has strike class/style
     if (hasStrikeClass(el) || hasStrikeStyle(el)) { return true; }
-    // 4) tapped element CONTAINS a struck element (self-subtree only)
     if (el.querySelector && el.querySelector('del, s, strike')) { return true; }
     var kids = el.querySelectorAll ? el.querySelectorAll('*') : [];
     for (var i = 0; i < kids.length && i < 300; i++) {
@@ -102,6 +111,14 @@ const val TAP_TO_SELECT_JS: String = """
     return false;
   }
 
+  function ownText(el) {
+    return (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+  function looksLikePrice(t) {
+    if (!t || t.length > 60) return false;
+    if (!/[0-9০-৯]/.test(t)) return false;
+    return true;
+  }
   function pickImage() {
     var og = document.querySelector('meta[property="og:image"], meta[name="og:image"], meta[name="twitter:image"]');
     if (og && og.getAttribute('content')) { return og.getAttribute('content'); }
@@ -124,21 +141,34 @@ const val TAP_TO_SELECT_JS: String = """
   function onClick(ev) {
     var el = ev.target;
     if (!el || el.nodeType !== 1) { return; }
-    // ignore our own injected style node
     if (el.id === '__damdrop_style') { return; }
     ev.preventDefault();
     ev.stopPropagation();
     if (ev.stopImmediatePropagation) { ev.stopImmediatePropagation(); }
 
-    clearHighlight();
-    var struck = isStruck(el);
-    el.classList.add(struck ? 'damdrop-highlight-bad' : 'damdrop-highlight');
+    // Walk up from the tap target to the nearest price-like text (max 4 levels).
+    var target = el;
+    var hops = 0;
+    while (target && hops < 4 && !looksLikePrice(ownText(target))) {
+      target = target.parentElement;
+      hops++;
+    }
+    if (!target || !looksLikePrice(ownText(target))) { target = el; }
 
-    var text = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+    clearHighlight();
+    var struck = isStruck(target);
+    target.classList.add(struck ? 'damdrop-highlight-bad' : 'damdrop-highlight');
+
+    var text = ownText(target);
+    var selector = cssPath(target);
+    var xpath = xpathOf(target);
     var data = {
+      priceText: text,
       text: text,
-      selector: cssPath(el),
-      xpath: xpathOf(el),
+      selector: selector,
+      xpath: xpath,
+      elementText: text,
+      isStruckThrough: struck,
       struckThrough: struck,
       name: document.title || '',
       image: pickImage() || '',
@@ -146,11 +176,17 @@ const val TAP_TO_SELECT_JS: String = """
       url: location.href || ''
     };
     try {
-      if (window.Android && Android.postMessage) { Android.postMessage(JSON.stringify(data)); }
+      if (window.Android && typeof window.Android.onPriceTapped === 'function') {
+        window.Android.onPriceTapped(text, selector, xpath, text, struck);
+      }
     } catch (e) {}
+    try {
+      if (window.Android && typeof window.Android.postMessage === 'function') {
+        window.Android.postMessage(JSON.stringify(data));
+      }
+    } catch (e2) {}
   }
 
   document.addEventListener('click', onClick, true);
 })();
 """
-

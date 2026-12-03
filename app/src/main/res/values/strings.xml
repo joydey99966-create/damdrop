@@ -145,4 +145,29 @@
     <string name="about_version">Version %1$s</string>
     <string name="about_text">Made for personal use — no account, no server, data stays on your phone.</string>
     <string name="retry">Retry</string>
+
+    <!-- Notification channels and worker notifications (Phase B, VERIFICATION 4.7). -->
+    <string name="notif_channel_alerts_name">Price alerts</string>
+    <string name="notif_channel_alerts_desc">Price drops, rises, targets reached and check problems</string>
+    <string name="notif_channel_reminders_name">Reminders</string>
+    <string name="notif_channel_reminders_desc">Product reminders you set</string>
+    <string name="notif_channel_sales_name">Sales and weekly digest</string>
+    <string name="notif_channel_sales_desc">Sale reminders and your weekly biggest-drop digest</string>
+    <string name="notif_check_failed_title">Could not check a price</string>
+    <string name="notif_check_failed_body">DamDrop could not load %1$s. We will try again later.</string>
+    <string name="notif_out_of_stock_body">%1$s is out of stock right now. We will keep checking.</string>
+    <string name="notif_price_drop_title">Price dropped</string>
+    <string name="notif_price_drop_body">%1$s is now %3$s, down from %2$s (%4$s).</string>
+    <string name="notif_price_rise_title">Price went up</string>
+    <string name="notif_price_rise_body">%1$s is now %3$s, up from %2$s (%4$s).</string>
+    <string name="notif_reminder_title">Reminder: %1$s</string>
+    <string name="notif_reminder_body">%1$s: %2$s</string>
+    <string name="notif_reselect_needed_title">Please pick the price again</string>
+    <string name="notif_reselect_needed_body">DamDrop could not find the price on %1$s any more. Tap to pick it again.</string>
+    <string name="notif_sale_reminder_title">Sale soon: %1$s</string>
+    <string name="notif_sale_reminder_body">%1$s starts soon. You are tracking %2$d products.</string>
+    <string name="notif_target_reached_title">Target price reached</string>
+    <string name="notif_target_reached_body">%1$s is now %2$s — your target price.</string>
+    <string name="notif_weekly_digest_title">Your weekly price drops (%1$d)</string>
+    <string name="notif_weekly_digest_body">%1$d of your products dropped in price this week. Best deal: %2$s.</string>
 </resources>

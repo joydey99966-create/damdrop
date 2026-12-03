@@ -39,4 +39,16 @@ interface ProductDao {
 
     @Query("DELETE FROM products")
     suspend fun deleteAll()
+
+    @Query("SELECT * FROM products WHERE status = :status ORDER BY createdAt DESC")
+    fun observeByStatus(status: String): Flow<List<Product>>
+
+    @Query("SELECT * FROM products WHERE status = 'TRACKING' AND paused = 0 ORDER BY createdAt DESC")
+    fun observeTrackingProducts(): Flow<List<Product>>
+
+    @Query("SELECT * FROM products WHERE isBuyList = 1 ORDER BY createdAt DESC")
+    fun observeBuyList(): Flow<List<Product>>
+
+    @Query("SELECT * FROM products WHERE reminderAt IS NOT NULL AND reminderAt <= :now ORDER BY reminderAt ASC")
+    suspend fun getRemindersDue(now: Long): List<Product>
 }

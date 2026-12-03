@@ -25,6 +25,24 @@ object UrlNormalizer {
         return if (kept.isEmpty()) base else base + "?" + kept.joinToString("&")
     }
 
+    /** Host without a leading www, lowercase; empty when the URL has no host. */
+    fun domainOf(url: String): String {
+        val trimmed = url.trim()
+        val afterScheme = if ("://" in trimmed) trimmed.substringAfter("://") else trimmed
+        val host = afterScheme.substringBefore("/").substringBefore("?").substringBefore("#")
+            .substringAfter("@").substringBefore(":")
+        return host.lowercase().removePrefix("www.")
+    }
+
+    /** True for http/https URLs with a host. Anything else is not a product link. */
+    fun isProductUrl(url: String): Boolean {
+        val trimmed = url.trim()
+        if (trimmed.isEmpty()) return false
+        val lower = trimmed.lowercase()
+        if (!lower.startsWith("http://") && !lower.startsWith("https://")) return false
+        return domainOf(trimmed).isNotEmpty()
+    }
+
     private fun isTracking(name: String): Boolean =
         name.startsWith("utm_") || name in TRACKING_PARAMS
 }
