@@ -11,14 +11,33 @@ import java.time.LocalDate
 
 /**
  * Backup round-trip + validation, runnable on the JVM (src/test).
+ * 13 tests.
  *
  * The full import()/exportJson() pipeline needs Context + Room, so it is NOT
- * covered here — it belongs in an instrumented test with an in-memory DB.
- * What IS covered: the exact serialize/parse functions the pipeline uses
+ * covered here — it lives in the instrumented test BackupRepositoryImportTest
+ * (src/androidTest, in-memory Room DB): REPLACE with a malformed coupon
+ * expiry (atomicity — the DB must be unchanged), MERGE with overlapping
+ * URLs (skipped count + DB state), and REPLACE with an empty saleEvents
+ * array (table wiped).
+ * What IS covered here: the exact serialize/parse functions the pipeline uses
  * (productJson/parseProduct and the section serializers/parsers), the coupon
  * expiry guard, and the MERGE dedup filter. org.json on the JVM test
  * classpath comes from the real org.json artifact
  * (testImplementation libs.org.json) — the Android stubs throw.
+ *
+ * org.json SHADOWING FAILURE SIGNATURE: if the real org.json artifact ever
+ * loses the test-classpath race to android.jar's stubs (an AGP/Gradle upgrade
+ * can reorder it), tests 1–8 and 11–13 error with RuntimeException("Stub!")
+ * at the first JSONObject construction, while tests 9–10 (pure filterMerge,
+ * no JSON) still pass. A "2/13 pass" run — only the filterMerge tests green —
+ * means shadowing failure, not a logic bug. Check the test classpath order
+ * (fallback: Robolectric or androidTest).
+ *
+ * DELIBERATE NON-FIXES (documented, not bugs — see filterMerge KDoc in
+ * BackupRepository.kt): duplicate URLs within one backup file are both
+ * kept/inserted, and a MERGE product whose id already exists in the DB
+ * silently overwrites the live row (all insertRestored are REPLACE). Phase D
+ * decides: remap colliding ids on MERGE vs dedup by id too.
  */
 class BackupRepositoryTest {
 
@@ -125,11 +144,19 @@ class BackupRepositoryTest {
         assertNull(parsed.imageUrl)
     }
 
-    @Test fun `note and reminder survive the round-trip`() {
-        val product = minimalProduct().copy(note = "Buy before Eid", reminderAt = 1_700_000_200_000L)
-        val parsed = BackupRepository.parseProduct(BackupRepository.productJson(product))
-        assertEquals("Buy before Eid", parsed.note)
-        assertEquals(1_700_000_200_000L, parsed.reminderAt ?: -1L)
+    @Test fun `note and reminder are independent - one set, the other null`() {
+        // Differentiated from test 1 (both fields set): each field must
+        // survive on its own, and the other must stay null — they are not
+        // written or read as a pair.
+        val noteOnly = minimalProduct().copy(note = "Buy before Eid", reminderAt = null)
+        val parsedNoteOnly = BackupRepository.parseProduct(BackupRepository.productJson(noteOnly))
+        assertEquals("Buy before Eid", parsedNoteOnly.note)
+        assertNull(parsedNoteOnly.reminderAt)
+
+        val reminderOnly = minimalProduct().copy(note = null, reminderAt = 1_700_000_200_000L)
+        val parsedReminderOnly = BackupRepository.parseProduct(BackupRepository.productJson(reminderOnly))
+        assertNull(parsedReminderOnly.note)
+        assertEquals(1_700_000_200_000L, parsedReminderOnly.reminderAt ?: -1L)
     }
 
     @Test fun `sale event, coupon and blocked code survive the round-trip`() {
@@ -252,5 +279,37 @@ class BackupRepositoryTest {
         val result = BackupRepository.filterMerge(emptyList(), emptyList(), emptyList(), emptySet())
         assertTrue(result.products.isEmpty())
         assertEquals(0, result.skippedDuplicates)
+    }
+
+    @Test fun `product missing a required field throws instead of importing empty`() {
+        // parseProduct's str() is a strict presence check (audit #6 finding 7):
+        // a missing key — or an explicit JSON null — must fail loudly, never
+        // import as "". This test fails against the old `optString(k) ?: throw`
+        // helper, whose ?: throw was unreachable.
+        val missingName = BackupRepository.productJson(fullProduct()).apply { remove("name") }
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupRepository.parseProduct(missingName)
+        }
+        val missingShop = BackupRepository.productJson(fullProduct()).apply { remove("shopDomain") }
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupRepository.parseProduct(missingShop)
+        }
+        val nullName = BackupRepository.productJson(fullProduct()).put("name", JSONObject.NULL)
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupRepository.parseProduct(nullName)
+        }
+    }
+
+    @Test fun `sale event without isBuiltIn defaults to true, explicit false survives`() {
+        // parseSaleEvent's isBuiltIn default matches the entity (true). Real
+        // exports always write the key; only hand-crafted JSON missing the key
+        // is affected — it used to import a built-in event as user-added.
+        val noKey = JSONObject()
+            .put("id", 5).put("name", "11.11").put("month", 11).put("day", 11)
+            .put("shop", "Daraz").put("enabled", true)
+        assertTrue(BackupRepository.parseSaleEvent(noKey).isBuiltIn)
+
+        val userEvent = SaleEvent(id = 6L, name = "My sale", month = 1, day = 1, year = 2027, shop = "Daraz", isBuiltIn = false, enabled = true)
+        assertEquals(userEvent, BackupRepository.parseSaleEvent(BackupRepository.saleEventJson(userEvent)))
     }
 }

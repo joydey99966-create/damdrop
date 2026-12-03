@@ -72,5 +72,17 @@ internal suspend fun runCheckPipeline(
 ): CheckResult {
     val fresh = repository.getProduct(product.id)
         ?: return CheckResult(product.id, CheckOutcome.FAILED)
+    // Worker-path guard (audit B2): the background worker must never check
+    // a paused or wishlist product. The DAO (observeTrackingProducts:
+    // status = TRACKING AND paused = 0) and the doWork loop already filter
+    // those out, so this fires only on a race (paused / moved to wishlist
+    // between fetch and check) — but the skip is explicit: SKIPPED, no
+    // price read, nothing recorded. checkProduct itself is unguarded
+    // (WishlistViewModel.startTracking relies on it for WISHLIST
+    // products), so every caller that must not check paused/wishlist
+    // products guards first.
+    if (fresh.status != Constants.STATUS_TRACKING || fresh.paused) {
+        return CheckResult(fresh.id, CheckOutcome.SKIPPED)
+    }
     return PriceChecker.checkProduct(context, fresh.id)
 }

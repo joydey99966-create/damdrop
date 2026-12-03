@@ -80,7 +80,7 @@ object DealScoreCalculator {
         // E17: the low90 fallback (all available history) is flagged so the UI
         // can say so, as the spec requires.
         val last90 = sorted.filter { it.recordedAt >= now - 90L * DAY_MS }
-        val low90FromFullHistory = last90.isEmpty()
+        val low90FromFullHistory = last90.isEmpty() || sorted.first().recordedAt > now - 90L * DAY_MS
         val low90 = (if (low90FromFullHistory) sorted else last90).minOf { it.price }
 
         val reasons = mutableListOf<DealReason>()

@@ -1,5 +1,6 @@
 package com.damdrop.app
 
+import android.database.sqlite.SQLiteConstraintException
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -8,6 +9,7 @@ import com.damdrop.app.data.AppDatabase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,6 +24,21 @@ import org.junit.runner.RunWith
  * check_events from MIGRATION_2_3), inserts one product + one price point, migrates to v4
  * with MIGRATION_3_4, and asserts the new columns exist with their defaults and the old
  * rows survived untouched.
+ *
+ * Audit finding L4 (audit-merge-plan.md): the offers table rides in MIGRATION_3_4
+ * (C16 decision — v4 has not shipped, so the v4 schema simply gains the table), so
+ * this test now also asserts the offers table explicitly: its columns (names, types,
+ * NOT NULL, defaults) against the Offer entity, its foreign key
+ * (productId -> products(id) ON DELETE CASCADE), both of its indexes, the source
+ * default ('manual'), the unique (productId, url) constraint, and the CASCADE
+ * delete. Room's own runMigrationsAndValidate would fail on a missing/mismatched
+ * offers table too (the Offer entity is in AppDatabase), but these assertions
+ * pin the contract down and give a readable failure when the migration drifts.
+ *
+ * Audit #4 (audit-migration-fix.md) additions: N1 — explicit assertions for
+ * the two defaults the migration-fix pack exists to fix (alertRiseEnabled
+ * default 0, sale_events defaults); N2 — an old products-column value
+ * (url, alertRiseEnabled = 1) survived the table recreation.
  */
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
@@ -39,8 +56,9 @@ class MigrationTest {
         val db = helper.createDatabase(dbName, 3)
         // Punch-list blocker 3: the hand-built v3 table must carry the real v3
         // defaults — currency DEFAULT '' (Product.currency = "") — and keep
-        // alertRiseEnabled DEFAULT 1, which is what a real MIGRATION_1_2-built
-        // DB has; MIGRATION_3_4's table recreation fixes it to 0.
+        // alertRiseEnabled DEFAULT 1 — the stricter case: a DB that went
+        // through MIGRATION_1_2. (A fresh-install v3 DB already has DEFAULT 0
+        // from the entity; MIGRATION_3_4's recreation is correct for both.)
         db.execSQL(
             """
             CREATE TABLE IF NOT EXISTS products (
@@ -112,7 +130,14 @@ class MigrationTest {
         db.close()
 
         val migrated = helper.runMigrationsAndValidate(dbName, 4, true, AppDatabase.MIGRATION_3_4)
+        // Version assertion (moved from the JVM MigrationDefinitionTest):
+        // the @Database annotation is not retained on the compiled
+        // AppDatabase class - javap shows only kotlin.Metadata in
+        // RuntimeVisibleAnnotations - so no JVM reflection can read the
+        // version. The migrated database own version is the source of truth.
+        assertEquals(4, migrated.version)
         assertNewColumns(migrated)
+        assertOffersTable(migrated)
         migrated.query(
             "SELECT status, isBuyList, note, reminderAt, lastCrossShopSearchAt, paused, " +
                 "priceAtAdd, originalShownPrice, fakeVerdict, fakeBaseline, fakeRealDiscount, " +
@@ -139,6 +164,15 @@ class MigrationTest {
             assertEquals(26990.0, cursor.getDouble(0), 0.001)
             assertEquals("৳", cursor.getString(1))
         }
+        // Audit N2: an OLD products-column value survived the recreation —
+        // the copy preserved the row (url, and alertRiseEnabled = 1 as the
+        // v3 row carries it) while the schema default changed to 0.
+        migrated.query("SELECT url, alertRiseEnabled FROM products WHERE id = 1").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("https://www.daraz.com.bd/p", cursor.getString(0))
+            assertEquals(1, cursor.getInt(1))
+        }
+        assertOffersBehavior(migrated)
         migrated.close()
     }
 
@@ -176,5 +210,153 @@ class MigrationTest {
         assertNull(columns["dealBand"])
         assertTrue(columns.containsKey("dealComputedAt"))
         assertNull(columns["dealComputedAt"])
+        // Audit N1: the two defaults this pack exists to fix — the recreated
+        // alertRiseEnabled default (blocker 1) and the sale_events defaults
+        // (blocker 2). Room's own validation would catch a wrong default too,
+        // but with a generic schema-mismatch message, not a pinpointed one.
+        assertEquals("0", columns["alertRiseEnabled"])
+        val saleEventDefaults = mutableMapOf<String, String?>()
+        db.query("PRAGMA table_info(sale_events)").use { cursor ->
+            while (cursor.moveToNext()) {
+                saleEventDefaults[cursor.getString(1)] =
+                    if (cursor.isNull(4)) null else cursor.getString(4)
+            }
+        }
+        assertEquals("'Daraz'", saleEventDefaults["shop"])
+        assertEquals("1", saleEventDefaults["isBuiltIn"])
+        assertEquals("1", saleEventDefaults["enabled"])
+    }
+
+    /**
+     * Audit finding L4: the offers table is created inside MIGRATION_3_4, so the
+     * migration test must assert it explicitly. Checks, against the Offer entity
+     * (data/Offer.kt) and the CREATE TABLE in MIGRATION_3_4:
+     * 1. columns — names in entity order, types, NOT NULL, defaults;
+     * 2. foreign key — productId -> products(id) ON DELETE CASCADE;
+     * 3. indexes — index_offers_productId (plain) and
+     *    index_offers_productId_url (UNIQUE, columns in order).
+     * AUTOINCREMENT on id is not asserted here: PRAGMA table_info does not
+     * expose it, and Room's own runMigrationsAndValidate already checks it
+     * from the CREATE TABLE sql.
+     */
+    private fun assertOffersTable(db: SupportSQLiteDatabase) {
+        data class Col(val type: String, val notNull: Int, val default: String?, val pk: Int)
+
+        // 1. Columns — LinkedHashMap keeps PRAGMA order, which must be the
+        // entity field order (id, productId, shop, url, title, price,
+        // currency, lastCheckedAt, source).
+        val columns = linkedMapOf<String, Col>()
+        db.query("PRAGMA table_info(offers)").use { cursor ->
+            while (cursor.moveToNext()) {
+                columns[cursor.getString(1)] = Col(
+                    type = cursor.getString(2),
+                    notNull = cursor.getInt(3),
+                    default = if (cursor.isNull(4)) null else cursor.getString(4),
+                    pk = cursor.getInt(5),
+                )
+            }
+        }
+        assertEquals(
+            listOf(
+                "id", "productId", "shop", "url", "title",
+                "price", "currency", "lastCheckedAt", "source",
+            ),
+            columns.keys.toList(),
+        )
+        assertEquals(Col("INTEGER", 1, null, 1), columns["id"])
+        assertEquals(Col("INTEGER", 1, null, 0), columns["productId"])
+        assertEquals(Col("TEXT", 1, null, 0), columns["shop"])
+        assertEquals(Col("TEXT", 1, null, 0), columns["url"])
+        assertEquals(Col("TEXT", 1, null, 0), columns["title"])
+        assertEquals(Col("REAL", 0, null, 0), columns["price"])
+        assertEquals(Col("TEXT", 1, null, 0), columns["currency"])
+        assertEquals(Col("INTEGER", 0, null, 0), columns["lastCheckedAt"])
+        // The ONLY column with a default — must match Offer.source = "manual".
+        // (Do not repeat the sale_events no-defaults mistake, punch-list #2.)
+        assertEquals(Col("TEXT", 1, "'manual'", 0), columns["source"])
+
+        // 2. Foreign key — exactly one, productId -> products(id), CASCADE.
+        // PRAGMA foreign_key_list columns: id(0), seq(1), table(2), from(3),
+        // to(4), on_update(5), on_delete(6), match(7).
+        db.query("PRAGMA foreign_key_list(offers)").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("products", cursor.getString(2))
+            assertEquals("productId", cursor.getString(3))
+            assertEquals("id", cursor.getString(4))
+            assertEquals("CASCADE", cursor.getString(6))
+            assertTrue(!cursor.moveToNext())
+        }
+
+        // 3. Indexes — PRAGMA index_list columns: seq(0), name(1), unique(2).
+        val indexes = mutableMapOf<String, Int>()
+        db.query("PRAGMA index_list(offers)").use { cursor ->
+            while (cursor.moveToNext()) {
+                indexes[cursor.getString(1)] = cursor.getInt(2)
+            }
+        }
+        assertEquals(0, indexes["index_offers_productId"] ?: -1)
+        assertEquals(1, indexes["index_offers_productId_url"] ?: -1)
+        assertEquals(listOf("productId"), indexColumns(db, "index_offers_productId"))
+        assertEquals(listOf("productId", "url"), indexColumns(db, "index_offers_productId_url"))
+    }
+
+    /** Column names of an index, in index order (PRAGMA index_info: seqno(0), cid(1), name(2)). */
+    private fun indexColumns(db: SupportSQLiteDatabase, indexName: String): List<String> {
+        val cols = mutableListOf<String>()
+        db.query("PRAGMA index_info($indexName)").use { cursor ->
+            while (cursor.moveToNext()) {
+                cols += cursor.getString(2)
+            }
+        }
+        return cols
+    }
+
+    /**
+     * Behavioural checks on the migrated offers table, using the product
+     * inserted in the v3 setup (id = 1):
+     * - omitting `source` stores 'manual' (Offer.source default);
+     * - an explicit source is stored as given; nullable price stays NULL;
+     * - a second row with the same (productId, url) is rejected by the
+     *   unique index (OfferDao.linkOffer relies on REPLACE instead);
+     * - deleting the product CASCADE-deletes its offers.
+     */
+    private fun assertOffersBehavior(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "INSERT INTO offers (productId, shop, url, title, price, currency, lastCheckedAt, source) " +
+                "VALUES (1, 'Daraz', 'https://www.daraz.com.bd/p2', 'Phone 2', 24000.0, '৳', NULL, 'auto')",
+        )
+        db.execSQL(
+            "INSERT INTO offers (productId, shop, url, title, price, currency) " +
+                "VALUES (1, 'Star Tech', 'https://www.startech.com.bd/p2', 'Phone 2', NULL, '৳')",
+        )
+        db.query("SELECT source FROM offers WHERE url = 'https://www.daraz.com.bd/p2'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("auto", cursor.getString(0))
+        }
+        db.query("SELECT source, price FROM offers WHERE url = 'https://www.startech.com.bd/p2'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("manual", cursor.getString(0))
+            assertTrue(cursor.isNull(1)) // price is nullable
+        }
+        // Unique index: the same (productId, url) pair cannot link twice,
+        // even from a different shop.
+        try {
+            db.execSQL(
+                "INSERT INTO offers (productId, shop, url, title, price, currency) " +
+                    "VALUES (1, 'Dazzle', 'https://www.daraz.com.bd/p2', 'Phone 2 again', 23000.0, '৳')",
+            )
+            fail("Duplicate (productId, url) must violate the unique index")
+        } catch (e: SQLiteConstraintException) {
+            // Expected: index_offers_productId_url rejected the duplicate.
+        }
+        // CASCADE: deleting the product deletes its offers. Room enables
+        // foreign-key enforcement, but state it explicitly so the check
+        // does not silently pass with FKs off.
+        db.execSQL("PRAGMA foreign_keys = ON")
+        db.execSQL("DELETE FROM products WHERE id = 1")
+        db.query("SELECT COUNT(*) FROM offers").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(0, cursor.getInt(0))
+        }
     }
 }

@@ -196,6 +196,15 @@ abstract class AppDatabase : RoomDatabase() {
                     "fakeVerdict, fakeBaseline, fakeRealDiscount, dealScore, dealBand, " +
                     "dealComputedAt FROM products"
             )
+                // NOTE: this DROP is safe only because foreign-key enforcement is OFF
+                // (Room 2.7.2 never enables it and this app never calls
+                // setForeignKeyConstraintsEnabled). With FK enforcement ON, DROP TABLE
+                // products would cascade-delete every row of price_points and
+                // check_events (both use onDelete = CASCADE). Do NOT enable FK
+                // constraints without first backing up the child tables here, and do
+                // NOT "fix" this with PRAGMA foreign_keys=OFF inside migrate() — the
+                // pragma is a no-op inside a transaction, and Room runs migrations
+                // inside one. The MigrationTest price-point assertion is the tripwire.
             db.execSQL("DROP TABLE products")
             db.execSQL("ALTER TABLE products_new RENAME TO products")
             // Punch-list blocker 2: the SaleEvent entity defaults shop to "Daraz" and

@@ -138,13 +138,14 @@ object CrossShopMatcher {
 
     private fun extractVariants(title: String): Variants {
         val norm = normalize(title)
+        val rawLower = title.lowercase(Locale.ROOT)
         val toks = norm.split(" ").filter { it.isNotBlank() }
         val variantTokens = mutableSetOf<String>()
 
         var ramGb: Int? = null
         var storageGb: Int? = null
         // "8/128gb" form: first is RAM, second is storage.
-        val slash = Regex("(\\d+)\\s*/\\s*(\\d+)\\s*gb").find(norm)
+        val slash = Regex("(\\d+)\\s*/\\s*(\\d+)\\s*gb").find(rawLower)
         if (slash != null) {
             ramGb = slash.groupValues[1].toIntOrNull()
             storageGb = slash.groupValues[2].toIntOrNull()
@@ -190,7 +191,6 @@ object CrossShopMatcher {
         // without the word "inch" ("6.5" alone is still a screen size, never a
         // model token) — this is what keeps the E9 reverse check from rejecting
         // "6.5 inch" vs "6.5".
-        val rawLower = title.lowercase(Locale.ROOT)
         val screenMatch = Regex("(\\d+(\\.\\d+)?)[\\s-]*(inch|inches)").find(rawLower)
         val screenInch = screenMatch?.groupValues?.get(1)?.toDoubleOrNull()
         if (screenMatch != null) {

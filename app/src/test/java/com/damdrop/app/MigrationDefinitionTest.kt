@@ -1,6 +1,5 @@
 package com.damdrop.app
 
-import androidx.room.Database
 import com.damdrop.app.data.AppDatabase
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -12,10 +11,13 @@ import org.junit.Test
  */
 class MigrationDefinitionTest {
 
-    @Test fun `database version is 4`() {
-        val version = AppDatabase::class.java.getAnnotation(Database::class.java)!!.version
-        assertEquals(4, version)
-    }
+    // NOTE: the database-version assertion lives in the instrumented
+    // MigrationTest (assertEquals(4, migrated.version) after
+    // runMigrationsAndValidate). It cannot live here: the @Database
+    // annotation is not retained on the compiled AppDatabase class
+    // (javap shows only kotlin.Metadata in RuntimeVisibleAnnotations),
+    // so getAnnotation and declaredAnnotations both come up empty in
+    // the JVM unit-test runtime and no reflection can read the version.
 
     @Test fun `MIGRATION_3_4 runs from version 3 to version 4`() {
         assertEquals(3, AppDatabase.MIGRATION_3_4.startVersion)

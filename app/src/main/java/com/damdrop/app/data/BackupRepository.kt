@@ -1,4 +1,4 @@
-﻿package com.damdrop.app.data
+package com.damdrop.app.data
 
 import android.content.Context
 import android.net.Uri
@@ -80,8 +80,20 @@ object BackupRepository {
         return if (needsQuotes) quote + value.replace(quote.toString(), quote.toString() + quote) + quote else value
     }
 
-    /** Parse + validate BEFORE touching Room. Invalid JSON changes nothing. */
-    suspend fun import(context: Context, uri: Uri, mode: ImportMode): ImportResult {
+    /**
+     * Parse + validate BEFORE touching Room. Invalid JSON changes nothing.
+     *
+     * @param database test seam: instrumented tests pass an in-memory
+     * AppDatabase (BackupRepositoryImportTest); production callers omit it and
+     * the singleton is used. Passing a database changes nothing about the
+     * import logic — it only decides which database the import writes to.
+     */
+    suspend fun import(
+        context: Context,
+        uri: Uri,
+        mode: ImportMode,
+        database: AppDatabase? = null,
+    ): ImportResult {
         val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
             ?: throw IllegalArgumentException("Cannot read file")
         val root = runCatching { JSONObject(text) }
@@ -98,7 +110,7 @@ object BackupRepository {
             throw IllegalArgumentException("Backup references missing products")
         }
 
-        val db = AppDatabase.getInstance(context)
+        val db = database ?: AppDatabase.getInstance(context)
         var skipped = 0
         var savedProducts = products
         var savedPoints = points
@@ -145,7 +157,18 @@ object BackupRepository {
     }
 
     internal fun parseProduct(o: JSONObject): Product {
-        fun str(k: String) = o.optString(k) ?: throw IllegalArgumentException("Missing $k")
+        // Strict presence check (audit #6 finding 7 — was dead-code strictness):
+        // org.json's optString(k) NEVER returns null (a missing key yields ""),
+        // so the old `o.optString(k) ?: throw IllegalArgumentException("Missing $k")`
+        // could never fire, and a backup missing a field silently imported "".
+        // has(k)/isNull(k) makes the "Missing $k" failure real. Every export
+        // from this format version writes all of these fields, so no valid
+        // backup is rejected; only hand-crafted JSON missing a field now fails
+        // loudly instead of importing empty strings.
+        fun str(k: String): String {
+            if (!o.has(k) || o.isNull(k)) throw IllegalArgumentException("Missing $k")
+            return o.optString(k)
+        }
         fun num(k: String) = o.optDouble(k, Double.NaN)
         return Product(
             id = o.optLong("id", -1L).takeIf { it >= 0 } ?: throw IllegalArgumentException("Bad product id"),
@@ -216,7 +239,11 @@ object BackupRepository {
         day = o.optInt("day", 1),
         year = if (o.isNull("year")) null else o.optInt("year"),
         shop = o.optString("shop", "Daraz"),
-        isBuiltIn = o.optBoolean("isBuiltIn", false),
+        // Default true matches the entity (SaleEvent.isBuiltIn = true). Real
+        // exports always write the key; only hand-crafted JSON missing the key
+        // is affected — it used to import a built-in event as user-added.
+        // (Audit #6 finding 5; was false.)
+        isBuiltIn = o.optBoolean("isBuiltIn", true),
         enabled = o.optBoolean("enabled", true),
     )
 
@@ -248,6 +275,27 @@ object BackupRepository {
     /**
      * MERGE dedup: keep only products whose URL is not already tracked; points and
      * events follow the kept products. Pure, no Room — unit-tested in BackupRepositoryTest.
+     *
+     * DELIBERATE NON-FIXES (documented, not bugs — audit #6 finding 2):
+     * (a) Duplicate URLs WITHIN one backup file are NOT deduped. This filter
+     *     only dedups against the DB's URLs. Two products with the same URL and
+     *     different ids in one file are both kept and both inserted, so the DB
+     *     ends up with two rows for one URL. Nothing counts, warns, or dedups
+     *     them.
+     * (b) MERGE id-collision silently overwrites. A backup product with a NEW
+     *     URL but an id already in the DB is kept (its URL is not tracked) and
+     *     every insertRestored is REPLACE, so it overwrites the live product
+     *     row — and its points/events overwrite any same-id rows too.
+     *     ImportResult reports it as imported and skippedDuplicates counts URL
+     *     dups only, so the overwrite is invisible. This is routine for
+     *     cross-device MERGE (Room ids autoincrement per device, so two phones'
+     *     backups both start at id 1, 2, 3…); same-device restore is safe
+     *     because ids share one lineage.
+     * Phase D decision (NOT made here): on MERGE, remap colliding ids —
+     * insert the product with id = 0 (autogenerate) and remap its points' /
+     * events' productId to the new id — or dedup by id as well as URL and count
+     * id-collisions in skippedDuplicates. Either way the choice must be a
+     * decision, not an accident.
      */
     internal data class MergeFilterResult(
         val products: List<Product>,
@@ -338,4 +386,3 @@ object BackupRepository {
         put("blockedAt", b.blockedAt)
     }
 }
-
