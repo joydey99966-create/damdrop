@@ -46,7 +46,11 @@ interface ProductDao {
     @Query("SELECT * FROM products WHERE status = 'TRACKING' AND paused = 0 ORDER BY createdAt DESC")
     fun observeTrackingProducts(): Flow<List<Product>>
 
-    @Query("SELECT * FROM products WHERE isBuyList = 1 ORDER BY createdAt DESC")
+    // Audit #2, L11: the buy list must hold TRACKING products only
+    // (BuyListViewModel's KDoc states the invariant, nothing enforced
+    // it — Detail lets the user flip a buy-list product to WISHLIST
+    // and it kept showing). The status filter enforces it at the source.
+    @Query("SELECT * FROM products WHERE isBuyList = 1 AND status = 'TRACKING' ORDER BY createdAt DESC")
     fun observeBuyList(): Flow<List<Product>>
 
     @Query("SELECT * FROM products WHERE reminderAt IS NOT NULL AND reminderAt <= :now ORDER BY reminderAt ASC")

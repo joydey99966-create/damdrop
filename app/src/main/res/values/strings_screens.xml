@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  DamDrop — strings for the Phase C screens pack (new screens only).
+  Every key here is prefixed (stats_ / wishlist_ / alerts_ / buylist_ /
+  sale_ / coupon_ / onboard_ / crossshop_ / sharecard_ / screens_) so it
+  cannot collide with the repo strings.xml or the theme pack's
+  strings_v4.xml. The values-bn file must contain the exact same keys.
+-->
+<resources>
+    <!-- Stats dashboard (feature 07) -->
+    <string name="stats_title">Stats</string>
+    <string name="stats_total_saved">Total saved</string>
+    <string name="stats_this_month">This month</string>
+    <string name="stats_all_time">All time</string>
+    <string name="stats_products_tracked">Products tracked</string>
+    <string name="stats_wishlist_count">%1$s in wishlist</string>
+    <string name="stats_checked_today">Checked today</string>
+    <string name="stats_avg_discount">Average discount</string>
+    <string name="stats_most_tracked_shop">Most tracked shop</string>
+    <string name="stats_shop_product_count">%1$s products</string>
+    <string name="stats_best_deal">Best deal ever</string>
+    <string name="stats_best_deal_saved">saved %1$s</string>
+    <string name="stats_no_best_deal">No deal data yet — track a few more days and it will show up.</string>
+    <string name="stats_no_products">You are not tracking any products yet</string>
+    <string name="stats_no_products_subtitle">Add your first product and your savings will show up here.</string>
+    <string name="stats_add_product">Add product</string>
+    <string name="stats_not_enough_data">Not enough data</string>
+
+    <!-- Wishlist (feature 05) -->
+    <string name="wishlist_title">Wishlist</string>
+    <string name="wishlist_counts">Wishlist (%1$s) • Tracking (%2$s)</string>
+    <string name="wishlist_empty">Wishlist is empty</string>
+    <string name="wishlist_empty_subtitle">Save products you want later — no tracking, no alerts.</string>
+    <string name="wishlist_add_product">Add product</string>
+    <string name="wishlist_price_at_add">Price when added: %1$s</string>
+    <string name="wishlist_no_price">No price found when added</string>
+    <string name="wishlist_added_on">Added on %1$s</string>
+    <string name="wishlist_has_note">Has a note</string>
+    <string name="wishlist_open_shop">View in shop</string>
+    <string name="wishlist_track_button">Track</string>
+    <string name="wishlist_track_checking">Checking price…</string>
+    <string name="wishlist_track_failed">Price not found — try again later</string>
+    <string name="wishlist_deleted">Deleted</string>
+
+    <!-- Alerts history -->
+    <string name="alerts_title">Alerts</string>
+    <string name="alerts_filter_all">All</string>
+    <string name="alerts_filter_drop">Drops</string>
+    <string name="alerts_filter_rise">Rises</string>
+    <string name="alerts_filter_target">Target</string>
+    <string name="alerts_empty">No alerts yet</string>
+    <string name="alerts_empty_subtitle">Price drops, rises and target hits will show up here.</string>
+    <!-- Audit #2, N3: shown when alerts exist but the filter hides them all. -->
+    <string name="alerts_empty_filtered">No alerts match this filter</string>
+    <string name="alerts_drop">Price dropped</string>
+    <string name="alerts_rise">Price rose</string>
+    <string name="alerts_target">Target reached</string>
+
+    <!-- Buy list (feature 08) -->
+    <string name="buylist_title">Buy list</string>
+    <string name="buylist_empty">Buy list is empty</string>
+    <string name="buylist_empty_subtitle">Add the products you actually plan to buy.</string>
+    <string name="buylist_view_products">View products</string>
+    <string name="buylist_items_count">Buy list • %1$s items</string>
+    <string name="buylist_total_now">Total now</string>
+    <string name="buylist_total_before">Total before</string>
+    <string name="buylist_total_saved">Total saved</string>
+    <string name="buylist_costs_more">Costs more now</string>
+    <string name="buylist_saved_amount">%1$s saved</string>
+    <string name="buylist_rose">Price rose</string>
+    <string name="buylist_no_change">No price change</string>
+    <!-- Audit #2, L6: per-row remove control on the buy-list screen. -->
+    <string name="buylist_remove">Remove from buy list</string>
+
+    <!-- Sale calendar (feature 01) -->
+    <string name="sale_title">Sale calendar &amp; coupons</string>
+    <string name="sale_events_header">Sale events</string>
+    <string name="sale_countdown">%1$s • %2$s days left</string>
+    <string name="sale_live">%1$s sale is live!</string>
+    <string name="sale_countdown_hint">Check the prices of your tracked products</string>
+    <string name="sale_add_custom">Add your own sale</string>
+    <string name="sale_custom_name">Sale name</string>
+    <string name="sale_custom_shop">Shop (optional)</string>
+    <string name="sale_edit">Edit</string>
+
+    <!-- Coupons (feature 10) -->
+    <string name="coupon_title">Coupons</string>
+    <string name="coupon_available_count">%1$s coupons available</string>
+    <string name="coupon_available_none">No coupons</string>
+    <string name="coupon_import">Import file</string>
+    <string name="coupon_import_summary">Imported %1$s • skipped %2$s • expired %3$s • blocked %4$s • hidden %5$s</string>
+    <string name="coupon_error_broken_file">Could not read the file — your old coupons are untouched.</string>
+    <string name="coupon_empty_no_file">No coupon file added yet</string>
+    <string name="coupon_empty_no_file_subtitle">Add a coupons.json file — shop and code are required.</string>
+    <string name="coupon_empty_no_match">No coupons for tracked shops</string>
+    <string name="coupon_empty_no_match_subtitle">Add another file, or track products from more shops.</string>
+    <string name="coupon_copy">Copy code</string>
+    <string name="coupon_open_link">Open link</string>
+    <string name="coupon_block">Never show this code again</string>
+    <string name="coupon_min_spend">Min spend %1$s</string>
+    <string name="coupon_no_expiry">No expiry</string>
+    <string name="coupon_expires_in_days">Expires in %1$s days</string>
+    <string name="coupon_remove_all">Remove all coupons</string>
+    <!-- Audit #2, L7: confirmation dialog before wiping the table + file. -->
+    <string name="coupon_remove_all_title">Remove all %1$s coupons?</string>
+    <string name="coupon_remove_all_message">This deletes every imported coupon and the stored coupons.json file. Blocked codes are kept. This cannot be undone.</string>
+
+    <!-- Onboarding -->
+    <string name="onboard_skip">Skip</string>
+    <string name="onboard_next">Next</string>
+    <string name="onboard_get_started">Get started</string>
+    <string name="onboard_slide1_title">Track the price of any product</string>
+    <string name="onboard_slide1_body">Paste a link from Daraz, Star Tech or Dazzle and DamDrop tells you when the price drops.</string>
+    <string name="onboard_slide2_title">Paste a link, tap the price</string>
+    <string name="onboard_slide2_body">Paste the product link, point at the right price, and tracking starts.</string>
+    <string name="onboard_slide3_title">Get alerts when the price drops</string>
+    <string name="onboard_slide3_body">Drops, rises and your target price — notified right away, on your phone only, no server.</string>
+
+    <!-- Cross-shop search (feature 09) -->
+    <string name="crossshop_title">Search other shops</string>
+    <string name="crossshop_search_button">Search other shops</string>
+    <string name="crossshop_searching">Searching…</string>
+    <string name="crossshop_searching_shop">Searching %1$s…</string>
+    <string name="crossshop_hint">Find the same product on Daraz, Star Tech or Dazzle — shown only when the match is confident.</string>
+    <string name="crossshop_last_search">Last searched: %1$s</string>
+    <string name="crossshop_possible_matches">Possible matches</string>
+    <string name="crossshop_strong_match">Confident match</string>
+    <string name="crossshop_possible_match">Possible match</string>
+    <string name="crossshop_link">Link</string>
+    <string name="crossshop_no_match">No confident match found</string>
+    <string name="crossshop_no_match_subtitle">Better to show nothing than a wrong product — you can add a link manually.</string>
+    <string name="crossshop_manual_link">Add link manually</string>
+
+    <!-- Shared labels for these screens (screens_ prefix avoids collisions) -->
+    <string name="screens_loading">Loading…</string>
+    <string name="screens_cancel">Cancel</string>
+    <string name="screens_save">Save</string>
+    <string name="screens_delete">Delete</string>
+    <string name="screens_undo">Undo</string>
+    <string name="screens_more_options">More options</string>
+    <!-- Audit #2, N6: dismiss button for the coupon import summary. -->
+    <string name="screens_dismiss">Dismiss</string>
+</resources>

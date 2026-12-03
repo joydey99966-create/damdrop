@@ -11,7 +11,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.damdrop.app.Constants
 
 @Database(
-    entities = [Product::class, PricePoint::class, CheckEvent::class, SaleEvent::class, Coupon::class, BlockedCouponCode::class],
+    entities = [Product::class, PricePoint::class, CheckEvent::class, SaleEvent::class, Coupon::class, BlockedCouponCode::class, Offer::class],
     version = 4,
     exportSchema = false,
 )
@@ -22,6 +22,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun checkEventDao(): CheckEventDao
     abstract fun saleEventDao(): SaleEventDao
     abstract fun couponDao(): CouponDao
+    abstract fun offerDao(): OfferDao
 
     /**
      * All-or-nothing restore used by backup import. The sale-event / coupon /
@@ -203,6 +204,9 @@ abstract class AppDatabase : RoomDatabase() {
             db.execSQL("CREATE TABLE IF NOT EXISTS sale_events (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, month INTEGER NOT NULL, day INTEGER NOT NULL, year INTEGER, shop TEXT NOT NULL DEFAULT 'Daraz', isBuiltIn INTEGER NOT NULL DEFAULT 1, enabled INTEGER NOT NULL DEFAULT 1)")
             db.execSQL("CREATE TABLE IF NOT EXISTS coupons (shop TEXT NOT NULL, code TEXT NOT NULL, title TEXT NOT NULL, discountText TEXT, expiry TEXT, link TEXT, minSpend TEXT, importedAt INTEGER NOT NULL, PRIMARY KEY(shop, code))")
             db.execSQL("CREATE TABLE IF NOT EXISTS blocked_coupon_codes (shop TEXT NOT NULL, code TEXT NOT NULL, blockedAt INTEGER NOT NULL, PRIMARY KEY(shop, code))")
+        db.execSQL("CREATE TABLE IF NOT EXISTS offers (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, productId INTEGER NOT NULL, shop TEXT NOT NULL, url TEXT NOT NULL, title TEXT NOT NULL, price REAL, currency TEXT NOT NULL, lastCheckedAt INTEGER, source TEXT NOT NULL DEFAULT 'manual', FOREIGN KEY(productId) REFERENCES products(id) ON DELETE CASCADE)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_offers_productId ON offers(productId)")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_offers_productId_url ON offers(productId, url)")
         }
     }
 
