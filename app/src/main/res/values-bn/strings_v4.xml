@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Phase C strings (v1.1) — Bangla. Every key here MUST exist in
+  values/strings_v4.xml with the same name and the same format args.
+  All Bengali is written in Bengali script, never Roman transliteration.
+  Product names stay in English in both modes — they are never in these files.
+-->
+<resources>
+
+    <!-- Home: hero card, sort, check times -->
+    <string name="v4_total_saved_this_month">এই মাসে মোট সাশ্রয়</string>
+    <string name="v4_saved_vs_last_month">গত মাসের চেয়ে %1$s সাশ্রয়</string>
+    <string name="v4_sort_name">নাম</string>
+    <string name="v4_sort_todays_drop">আজকের কমা</string>
+    <string name="v4_next_check">পরের যাচাই: %1$s</string>
+    <string name="v4_check_paused">যাচাই বন্ধ</string>
+
+    <!-- Biggest drop today (feature 03) -->
+    <string name="v4_biggest_drop_today">আজ সবচেয়ে বেশি কমেছে</string>
+    <string name="v4_no_drop_today">আজ এখনো কোনো দাম কমেনি</string>
+    <string name="v4_see_all">সব দেখো</string>
+    <string name="v4_price_drops_today">আজকের দাম কমেছে</string>
+    <string name="v4_last_check_time">শেষ যাচাই: %1$s</string>
+
+    <!-- Sale calendar (feature 01) -->
+    <string name="v4_sale_calendar">সেল ক্যালেন্ডার</string>
+    <string name="v4_sale_in_days">%1$s আসছে — আর %2$d দিন</string>
+    <string name="v4_sale_live">সেল চলছে!</string>
+    <string name="v4_sale_check_products">তোমার ট্র্যাক করা %1$dটা পণ্যের দাম দেখে নাও</string>
+    <string name="v4_add_event">ইভেন্ট যোগ করো</string>
+    <string name="v4_sale_reminders">সেল রিমাইন্ডার</string>
+
+    <!-- Shareable deal card (feature 02) -->
+    <string name="v4_share_deal_card">ডিল কার্ড শেয়ার করো</string>
+    <string name="v4_tracking_started">ট্র্যাক শুরু হয়েছে</string>
+    <string name="v4_thirty_day_low">৩০ দিনের সর্বনিম্ন</string>
+    <string name="v4_tracked_with_damdrop">DamDrop দিয়ে ট্র্যাক করা</string>
+    <string name="v4_share_failed">ডিল কার্ড শেয়ার করা যায়নি — আবার চেষ্টা করুন</string>
+
+    <!-- Clipboard link detection (feature 04) -->
+    <string name="v4_clipboard_found">লিংক পাওয়া গেছে — এই পণ্যটা ট্র্যাক করবে?</string>
+    <string name="v4_paste">পেস্ট করো</string>
+    <string name="v4_clipboard_detect">ক্লিপবোর্ডের লিংক শনাক্ত করো</string>
+
+    <!-- Wishlist (feature 05) -->
+    <string name="v4_tab_tracking">ট্র্যাক করছি (%1$d)</string>
+    <string name="v4_tab_wishlist">কিনতে চাই (%1$d)</string>
+    <string name="v4_add_to_wishlist">কিনতে চাইয়ে রাখো</string>
+    <string name="v4_price_at_add">যোগ করার সময় দাম ছিল %1$s</string>
+    <string name="v4_check_failed_try_again">দাম পড়া যায়নি — পরে আবার চেষ্টা করো</string>
+
+    <!-- Notes + reminders (feature 06) -->
+    <string name="v4_note">নোট</string>
+    <string name="v4_add_note">নোট যোগ করো</string>
+    <string name="v4_remind_me">মনে করিয়ে দাও</string>
+    <string name="v4_past_time_error">অতীতের সময় বেছে নেওয়া যাবে না</string>
+    <string name="v4_note_counter">%1$s / %2$s</string>
+
+    <!-- Detail: chart range + reminder presets -->
+    <string name="v4_chart_range_7d">৭ দিন</string>
+    <string name="v4_reminder_1h">১ ঘণ্টা পর</string>
+    <string name="v4_reminder_tomorrow">আগামীকাল সকাল ৯টা</string>
+    <string name="v4_reminder_3d">৩ দিন পর</string>
+    <string name="v4_reminder_1w">১ সপ্তাহ পর</string>
+
+    <!-- Stats dashboard (feature 07) -->
+    <string name="v4_total_saved">মোট সাশ্রয়</string>
+    <string name="v4_this_month">এই মাসে: %1$s</string>
+    <string name="v4_all_time">সব মিলিয়ে: %1$s</string>
+    <string name="v4_products_tracked">ট্র্যাক করা পণ্য</string>
+    <string name="v4_checked_today">আজ যাচাই হয়েছে</string>
+    <string name="v4_average_discount">গড় ছাড়</string>
+    <string name="v4_most_tracked_shop">সবচেয়ে বেশি ট্র্যাক করা দোকান</string>
+    <string name="v4_best_deal_ever">সবচেয়ে ভালো ডিল</string>
+    <string name="v4_not_enough_data">পর্যাপ্ত তথ্য নেই</string>
+
+    <!-- Buy list (feature 08) -->
+    <string name="v4_buy_list">কেনার তালিকা</string>
+    <string name="v4_add_to_buy_list">কেনার তালিকায় রাখো</string>
+    <string name="v4_remove_from_buy_list">কেনার তালিকা থেকে সরান</string>
+    <string name="v4_buy_now_for">এখন কিনলে মোট %1$s (সাশ্রয় %2$s)</string>
+    <string name="v4_total_now">এখন মোট</string>
+    <string name="v4_total_before">আগে মোট</string>
+    <string name="v4_costs_more">এখন %1$s বেশি লাগবে</string>
+    <string name="v4_buy_list_empty">কেনার তালিকা খালি</string>
+    <string name="v4_price_rose">দাম বেড়েছে</string>
+
+    <!-- Cross-shop search (feature 09) -->
+    <string name="v4_search_other_shops">অন্য দোকানে খোঁজো</string>
+    <string name="v4_confident_match">নিশ্চিত মিল</string>
+    <string name="v4_possible_match">সম্ভাব্য মিল</string>
+    <string name="v4_no_confident_match">কোনো নিশ্চিত মিল পাওয়া যায়নি</string>
+    <string name="v4_link_action">লিংক করো</string>
+    <string name="v4_last_searched">শেষ খোঁজা: %1$s</string>
+    <string name="v4_add_link_manually">হাতে লিংক যোগ করো</string>
+
+    <!-- Coupons from local file (feature 10) -->
+    <string name="v4_coupons">কুপন</string>
+    <string name="v4_import">আমদানি</string>
+    <string name="v4_no_coupon_file">কোনো কুপন ফাইল যোগ করা হয়নি</string>
+    <string name="v4_coupon_file_hint">একটি coupons.json ফাইল যোগ করো — "shop" আর "code" লাগবেই।</string>
+    <string name="v4_no_coupons_for_tracked_shops">ট্র্যাক করা দোকানের কোনো কুপন নেই</string>
+    <string name="v4_dont_show_again">এই কোড আর দেখিও না</string>
+    <string name="v4_blocked_codes">ব্লক করা কোড</string>
+    <string name="v4_unblock">আনব্লক করো</string>
+    <string name="v4_remove_all_coupons">সব কুপন মুছে ফেলো</string>
+    <string name="v4_no_expiry">মেয়াদ নেই</string>
+    <string name="v4_ends_in_days">শেষ হবে %1$d দিনে</string>
+
+    <!-- Fake discount detector + deal score -->
+    <string name="v4_fake_discount_detected">ভুয়া ছাড় ধরা পড়েছে</string>
+    <string name="v4_fake_discount_suspected">ভুয়া ছাড়ের সন্দেহ</string>
+    <string name="v4_fake_discount_badge">ভুয়া ছাড় সন্দেহ</string>
+    <string name="v4_fake_discount_not_enough">ভুয়া ছাড় যাচাই করার মতো যথেষ্ট তথ্য নেই — আরও কিছুদিন ট্র্যাক করলে বলতে পারবো।</string>
+    <string name="v4_real_discount">আসল ছাড়: %1$s</string>
+    <string name="v4_normal_price">স্বাভাবিক দাম: %1$s</string>
+    <string name="v4_raised_to">বাড়িয়ে করা হয়েছিল: %1$s</string>
+    <string name="v4_now_price">এখন: %1$s</string>
+    <string name="v4_unverified_original">দোকানের দেখানো আগের দাম (%1$s) এই পণ্যের ক্ষেত্রে কখনো দেখা যায়নি।</string>
+    <string name="v4_deal_best">এখনই কেনার সেরা সময়</string>
+    <string name="v4_deal_good">ভালো ডিল</string>
+    <string name="v4_deal_wait">অপেক্ষা করতে পারো</string>
+    <string name="v4_deal_dont_buy">এখন কিনো না</string>
+    <string name="v4_deal_best_short">সেরা সময়</string>
+    <string name="v4_deal_wait_short">অপেক্ষা করো</string>
+    <string name="v4_deal_dont_buy_short">কিনো না</string>
+    <string name="v4_deal_not_enough">তথ্য কম — আরও কিছুদিন ট্র্যাক করলে বলতে পারবো।</string>
+
+    <!-- Alerts screen -->
+    <string name="v4_alerts">সতর্কতা</string>
+    <string name="v4_filter_drop">কমেছে</string>
+    <string name="v4_filter_rise">বেড়েছে</string>
+    <string name="v4_filter_target">টার্গেট</string>
+
+    <!-- Onboarding -->
+    <string name="v4_onboarding_title_1">যেকোনো দাম ট্র্যাক করো</string>
+    <string name="v4_onboarding_body_1">পণ্যের লিংক দাও, দামের ওপর ট্যাপ করো — DamDrop তোমার জন্য দাম দেখবে।</string>
+    <string name="v4_onboarding_body_2">এক ট্যাপে যেকোনো দোকান থেকে পণ্য যোগ করো — Daraz, Star Tech, Dazzle আরও অনেক।</string>
+    <string name="v4_onboarding_title_3">সতর্কতা পাও</string>
+    <string name="v4_onboarding_body_3">দাম কমলে, বাড়লে বা তোমার টার্গেটে পৌঁছালে সাথে সাথে জানিয়ে দেবে।</string>
+    <string name="v4_skip">এড়িয়ে যাও</string>
+    <string name="v4_next">পরেরটা</string>
+
+    <!-- Common actions -->
+    <string name="v4_track">ট্র্যাক করো</string>
+    <string name="v4_dismiss">বাদ দাও</string>
+    <string name="v4_undo">ফিরিয়ে আনো</string>
+    <string name="v4_deleted">মুছে ফেলা হয়েছে</string>
+    <string name="v4_copy">কপি করো</string>
+    <string name="v4_copied">কপি হয়েছে</string>
+    <string name="v4_edit">বদলাও</string>
+    <string name="v4_share">শেয়ার করো</string>
+
+    <!-- Content descriptions -->
+    <string name="v4_desc_search">খুঁজো</string>
+    <string name="v4_desc_notifications">বিজ্ঞপ্তি</string>
+
+    <!-- Settings -->
+    <string name="v4_dark_mode">অন্ধকার মোড</string>
+    <string name="v4_currency_bdt">টাকা (৳)</string>
+    <string name="v4_currency_usd">ডলার ($)</string>
+    <string name="v4_export_csv">CSV রপ্তানি করো</string>
+    <string name="v4_weekly_summary">সাপ্তাহিক সারাংশ</string>
+    <string name="v4_features">ফিচার</string>
+
+</resources>

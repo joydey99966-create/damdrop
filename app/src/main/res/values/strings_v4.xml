@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Phase C strings (v1.1). All keys use the v4_ prefix so they can never
+  collide with the v1 keys in strings.xml. Every key here MUST exist in
+  values-bn/strings_v4.xml with the same name and the same format args.
+  Reused existing keys where the text already existed (cancel, save,
+  delete, check_now, search_hint, sort_newest, sort_biggest_drop,
+  add_product, empty_title, settings_theme, theme_*, summary_lowest,
+  last_checked, open_in_shop, back, retry, export_backup, import_backup).
+-->
+<resources>
+
+    <!-- Home: hero card, sort, check times -->
+    <string name="v4_total_saved_this_month">Total Saved This Month</string>
+    <string name="v4_saved_vs_last_month">Saved vs last month %1$s</string>
+    <string name="v4_sort_name">Name</string>
+    <string name="v4_sort_todays_drop">Today\'s drop</string>
+    <string name="v4_next_check">Next check: %1$s</string>
+    <string name="v4_check_paused">Checks paused</string>
+
+    <!-- Biggest drop today (feature 03) -->
+    <string name="v4_biggest_drop_today">Biggest drop today</string>
+    <string name="v4_no_drop_today">No price drops yet today</string>
+    <string name="v4_see_all">See all</string>
+    <string name="v4_price_drops_today">Price Drops Today</string>
+    <string name="v4_last_check_time">Last check: %1$s</string>
+
+    <!-- Sale calendar (feature 01) -->
+    <string name="v4_sale_calendar">Sale calendar</string>
+    <string name="v4_sale_in_days">%1$s in %2$d days</string>
+    <string name="v4_sale_live">Sale is live!</string>
+    <string name="v4_sale_check_products">Check the prices of your %1$d tracked products</string>
+    <string name="v4_add_event">Add event</string>
+    <string name="v4_sale_reminders">Sale reminders</string>
+
+    <!-- Shareable deal card (feature 02) -->
+    <string name="v4_share_deal_card">Share deal card</string>
+    <string name="v4_tracking_started">Tracking started</string>
+    <string name="v4_thirty_day_low">30-day low</string>
+    <string name="v4_tracked_with_damdrop">Tracked with DamDrop</string>
+    <string name="v4_share_failed">Couldn\'t share the deal card — try again</string>
+
+    <!-- Clipboard link detection (feature 04) -->
+    <string name="v4_clipboard_found">Link found — track this product?</string>
+    <string name="v4_paste">Paste</string>
+    <string name="v4_clipboard_detect">Detect links from clipboard</string>
+
+    <!-- Wishlist (feature 05) -->
+    <string name="v4_tab_tracking">Tracking (%1$d)</string>
+    <string name="v4_tab_wishlist">Wishlist (%1$d)</string>
+    <string name="v4_add_to_wishlist">Add to wishlist</string>
+    <string name="v4_price_at_add">Price when added: %1$s</string>
+    <string name="v4_check_failed_try_again">Price not found — try again later</string>
+
+    <!-- Notes + reminders (feature 06) -->
+    <string name="v4_note">Note</string>
+    <string name="v4_add_note">Add a note</string>
+    <string name="v4_remind_me">Remind me</string>
+    <string name="v4_past_time_error">You can\'t pick a time in the past</string>
+    <string name="v4_note_counter">%1$s / %2$s</string>
+
+    <!-- Detail: chart range + reminder presets -->
+    <string name="v4_chart_range_7d">7 days</string>
+    <string name="v4_reminder_1h">In 1 hour</string>
+    <string name="v4_reminder_tomorrow">Tomorrow 9:00 AM</string>
+    <string name="v4_reminder_3d">In 3 days</string>
+    <string name="v4_reminder_1w">In 1 week</string>
+
+    <!-- Stats dashboard (feature 07) -->
+    <string name="v4_total_saved">Total saved</string>
+    <string name="v4_this_month">This month: %1$s</string>
+    <string name="v4_all_time">All time: %1$s</string>
+    <string name="v4_products_tracked">Products tracked</string>
+    <string name="v4_checked_today">Checked today</string>
+    <string name="v4_average_discount">Average discount</string>
+    <string name="v4_most_tracked_shop">Most tracked shop</string>
+    <string name="v4_best_deal_ever">Best deal ever</string>
+    <string name="v4_not_enough_data">Not enough data yet</string>
+
+    <!-- Buy list (feature 08) -->
+    <string name="v4_buy_list">Buy list</string>
+    <string name="v4_add_to_buy_list">Add to buy list</string>
+    <string name="v4_remove_from_buy_list">Remove from buy list</string>
+    <string name="v4_buy_now_for">Buy now for %1$s (you save %2$s)</string>
+    <string name="v4_total_now">Total now</string>
+    <string name="v4_total_before">Total before</string>
+    <string name="v4_costs_more">costs %1$s more now</string>
+    <string name="v4_buy_list_empty">Buy list is empty</string>
+    <string name="v4_price_rose">Price rose</string>
+
+    <!-- Cross-shop search (feature 09) -->
+    <string name="v4_search_other_shops">Search other shops</string>
+    <string name="v4_confident_match">Confident match</string>
+    <string name="v4_possible_match">Possible match</string>
+    <string name="v4_no_confident_match">No confident match found</string>
+    <string name="v4_link_action">Link</string>
+    <string name="v4_last_searched">Last searched: %1$s</string>
+    <string name="v4_add_link_manually">Add link by hand</string>
+
+    <!-- Coupons from local file (feature 10) -->
+    <string name="v4_coupons">Coupons</string>
+    <string name="v4_import">Import</string>
+    <string name="v4_no_coupon_file">No coupon file added yet</string>
+    <string name="v4_coupon_file_hint">Add a coupons.json file — shop and code are required.</string>
+    <string name="v4_no_coupons_for_tracked_shops">No coupons for tracked shops</string>
+    <string name="v4_dont_show_again">Don\'t show this code again</string>
+    <string name="v4_blocked_codes">Blocked codes</string>
+    <string name="v4_unblock">Unblock</string>
+    <string name="v4_remove_all_coupons">Remove all coupons</string>
+    <string name="v4_no_expiry">No expiry</string>
+    <string name="v4_ends_in_days">Ends in %1$d days</string>
+
+    <!-- Fake discount detector + deal score -->
+    <string name="v4_fake_discount_detected">Fake discount detected</string>
+    <string name="v4_fake_discount_suspected">Possible fake discount</string>
+    <string name="v4_fake_discount_badge">Fake discount suspected</string>
+    <string name="v4_fake_discount_not_enough">Not enough data to check for fake discounts — track a few more days and I\'ll tell you.</string>
+    <string name="v4_real_discount">Real discount: %1$s</string>
+    <string name="v4_normal_price">Normal price: %1$s</string>
+    <string name="v4_raised_to">Raised to: %1$s</string>
+    <string name="v4_now_price">Now: %1$s</string>
+    <string name="v4_unverified_original">The shop\'s shown old price (%1$s) was never seen for this product.</string>
+    <string name="v4_deal_best">Best time to buy</string>
+    <string name="v4_deal_good">Good deal</string>
+    <string name="v4_deal_wait">Wait if you can</string>
+    <string name="v4_deal_dont_buy">Don\'t buy now</string>
+    <string name="v4_deal_best_short">Best time</string>
+    <string name="v4_deal_wait_short">Wait</string>
+    <string name="v4_deal_dont_buy_short">Don\'t buy</string>
+    <string name="v4_deal_not_enough">Not enough data — track a few more days and I\'ll tell you.</string>
+
+    <!-- Alerts screen -->
+    <string name="v4_alerts">Alerts</string>
+    <string name="v4_filter_drop">Drop</string>
+    <string name="v4_filter_rise">Rise</string>
+    <string name="v4_filter_target">Target</string>
+
+    <!-- Onboarding -->
+    <string name="v4_onboarding_title_1">Track any price</string>
+    <string name="v4_onboarding_body_1">Paste a product link, tap the price, and DamDrop checks it for you.</string>
+    <string name="v4_onboarding_body_2">One tap adds a product from any shop — Daraz, Star Tech, Dazzle and more.</string>
+    <string name="v4_onboarding_title_3">Get alerts</string>
+    <string name="v4_onboarding_body_3">Get notified the moment a price drops, rises, or hits your target.</string>
+    <string name="v4_skip">Skip</string>
+    <string name="v4_next">Next</string>
+
+    <!-- Common actions -->
+    <string name="v4_track">Track</string>
+    <string name="v4_dismiss">Dismiss</string>
+    <string name="v4_undo">Undo</string>
+    <string name="v4_deleted">Deleted</string>
+    <string name="v4_copy">Copy</string>
+    <string name="v4_copied">Copied</string>
+    <string name="v4_edit">Edit</string>
+    <string name="v4_share">Share</string>
+
+    <!-- Content descriptions -->
+    <string name="v4_desc_search">Search</string>
+    <string name="v4_desc_notifications">Notifications</string>
+
+    <!-- Settings -->
+    <string name="v4_dark_mode">Dark mode</string>
+    <string name="v4_currency_bdt">BDT (৳)</string>
+    <string name="v4_currency_usd">USD ($)</string>
+    <string name="v4_export_csv">Export CSV</string>
+    <string name="v4_weekly_summary">Weekly summary</string>
+    <string name="v4_features">Features</string>
+
+</resources>
