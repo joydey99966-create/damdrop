@@ -8,6 +8,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.damdrop.app.Constants
 import com.damdrop.app.data.AlertDecider
+import com.damdrop.app.data.AlertDecision
+import com.damdrop.app.data.AlertEvent
 import com.damdrop.app.data.AlertType
 import com.damdrop.app.data.AppDatabase
 import com.damdrop.app.data.CheckEvent
@@ -73,6 +75,14 @@ object PriceChecker {
         val db = AppDatabase.getInstance(appContext)
         val product = db.productDao().getById(productId)
             ?: return CheckResult(productId, CheckOutcome.FAILED)
+        // Paused / wishlist products are never checked. The background worker
+        // filters them out before calling here, and this guard covers manual
+        // "Check now" (both ViewModels call checkProduct directly) and any
+        // future caller. No price is read and nothing is recorded; FAILED
+        // here means "no check ran", not "the read failed".
+        if (product.status != Constants.STATUS_TRACKING || product.paused) {
+            return CheckResult(productId, CheckOutcome.FAILED)
+        }
         val now = System.currentTimeMillis()
 
         val read = loadAndRead(appContext, product, Constants.PAGE_LOAD_TIMEOUT_MS)
@@ -102,11 +112,11 @@ object PriceChecker {
             return CheckResult(productId, CheckOutcome.FAILED)
         }
 
-        // ---- re-verify suspicious reading (>50% swing): re-check once immediately ----
+        // ---- re-verify suspicious reading (>=50% swing): re-check once immediately ----
         val prev = product.currentPrice
         var finalPrice = parsed.amount
         var finalCurrency = parsed.currency
-        if (prev != null && prev != 0.0 && abs(finalPrice - prev) / abs(prev) > Constants.SUSPICIOUS_CHANGE_FACTOR) {
+        if (prev != null && prev != 0.0 && abs(finalPrice - prev) / abs(prev) >= Constants.SUSPICIOUS_CHANGE_FACTOR) {
             val second = loadAndRead(appContext, product, Constants.PAGE_LOAD_TIMEOUT_MS)
             val parsed2 = if (second.found && second.hasNumber && !second.struckThrough && !second.outOfStock) {
                 PriceParser.parse(second.text)
@@ -161,8 +171,19 @@ object PriceChecker {
             else -> false                             // price rose back above target -> re-arm
         }
 
-        // decide alerts BEFORE mutating targetNotified
-        val events = AlertDecider.decide(prevPrice, newPrice, product, currency, targetAlreadyNotified = targetNotified)
+        // Decide alerts BEFORE mutating targetNotified. Single decision, so one
+        // check emits at most ONE notification — precedence:
+        // SUSPICIOUS_CHANGE > TARGET_REACHED > DROP / RISE > NONE.
+        val percent = product.thresholdPercent.takeIf { it > 0 } ?: Constants.DEFAULT_THRESHOLD_PERCENT
+        val absolute = product.thresholdAbsolute.takeIf { it >= 0 } ?: Constants.DEFAULT_THRESHOLD_ABSOLUTE
+        val decision = AlertDecider.decide(
+            prevPrice, newPrice, percent, absolute,
+            dropEnabled = product.alertDropEnabled,
+            riseEnabled = product.alertRiseEnabled,
+            targetEnabled = product.alertTargetEnabled,
+            targetPrice = target,
+            targetAlreadyNotified = targetNotified,
+        )
 
 
     // Deal score + fake-discount verdict from the price history (Phase B).
@@ -180,7 +201,15 @@ object PriceChecker {
                 consecutiveFailedChecks = 0,
                 reselectNotified = false,
                 lastCheckedStatusMessage = null,
-                targetNotified = if (reachedTarget) true else false,
+                // Only a fired target alert consumes the crossing: a suspicious
+                // read below the target must NOT set targetNotified, or the
+                // alert for that crossing is silently lost.
+                targetNotified = when {
+                    target == null -> false
+                    decision == AlertDecision.TARGET_REACHED -> true
+                    !reachedTarget -> false // rose back above target -> re-arm
+                    else -> product.targetNotified
+                },
         originalShownPrice = product.originalShownPrice,
         fakeVerdict = fake.verdict.name,
         fakeBaseline = fake.baseline,
@@ -193,12 +222,16 @@ object PriceChecker {
 
         Notifications.ensureChannel(appContext)
         // A halved/doubled price is a suspicious read, not a real deal:
-    // record it, but never alert on it (kit rule, AlertDecision.SUSPICIOUS_CHANGE).
-    val suspicious = prevPrice != null && prevPrice > 0 &&
-        abs(newPrice - prevPrice) >= prevPrice * Constants.SUSPICIOUS_CHANGE_FACTOR
-    if (!suspicious) {
-        for (e in events) Notifications.notifyAlert(appContext, product, e)
-    }
+        // record it, but never alert on it (kit rule, AlertDecision.SUSPICIOUS_CHANGE).
+        // The single decision above already encodes the suspicious check, so
+        // SUSPICIOUS_CHANGE (and NONE) simply map to no notification.
+        val event = when (decision) {
+            AlertDecision.DROP -> AlertEvent(AlertType.DROP, prevPrice, newPrice, currency)
+            AlertDecision.RISE -> AlertEvent(AlertType.RISE, prevPrice, newPrice, currency)
+            AlertDecision.TARGET_REACHED -> AlertEvent(AlertType.TARGET, prevPrice, newPrice, currency, targetPrice = target)
+            else -> null
+        }
+        if (event != null) Notifications.notifyAlert(appContext, product, event)
     }
 
     // ---------------- out of stock ----------------
@@ -224,8 +257,9 @@ object PriceChecker {
     private suspend fun handleFailed(appContext: Context, db: AppDatabase, product: Product, now: Long) {
         db.checkEventDao().insert(CheckEvent(productId = product.id, type = Constants.STATUS_FAILED, recordedAt = now))
         val failedCount = product.consecutiveFailedChecks + 1
-        // notify re-select ONCE per failure streak; never spam every 15 min
-        val shouldNotify = !product.reselectNotified
+        // Notify re-select only after FAILED_CHECK_NOTIFY_AFTER consecutive
+        // failures, and only ONCE per failure streak; never spam every 15 min.
+        val shouldNotify = failedCount >= Constants.FAILED_CHECK_NOTIFY_AFTER && !product.reselectNotified
         db.productDao().update(
             product.copy(
                 lastCheckedAt = now,

@@ -20,7 +20,7 @@ object Constants {
     const val DEFAULT_INTERVAL_MINUTES = INTERVAL_15_MIN
 
     // ---- price-change rules ----
-    const val SUSPICIOUS_CHANGE_FACTOR = 0.5         // >50% swing -> re-verify once
+    const val SUSPICIOUS_CHANGE_FACTOR = 0.5         // >=50% swing -> re-verify once, never alert
     const val DEFAULT_THRESHOLD_PERCENT = 3.0        // 3%
     const val DEFAULT_THRESHOLD_ABSOLUTE = 50.0      // OR ৳50, whichever first
 

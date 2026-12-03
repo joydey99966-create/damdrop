@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.damdrop.app.Constants
 import com.damdrop.app.MainActivity
 import com.damdrop.app.R
 import com.damdrop.app.data.Product
@@ -28,11 +29,10 @@ import java.util.Locale
  * (product reminders, DEFAULT), "damdrop_sales" (sale reminders and the
  * weekly digest, DEFAULT). Small icon is the wallet mark
  * [R.drawable.ic_notification], accent is vibrant teal. Tapping a
- * product notification opens MainActivity with the `product_id` extra;
- * sale/digest notifications open MainActivity on the home screen.
- *
- * NOTE: `MainActivity` must read the `product_id` extra (v1 read
- * `Constants.EXTRA_PRODUCT_ID` instead — the UI agent owns that side).
+ * product notification opens MainActivity with the
+ * `Constants.EXTRA_PRODUCT_ID` extra — the same key MainActivity reads
+ * and the widget uses; sale/digest notifications open MainActivity on
+ * the home screen.
  * The string keys used here are listed in the price-engine report so the
  * UI agent can add them to `strings.xml` (EN + BN); this file does not
  * write `strings.xml` itself.
@@ -44,7 +44,9 @@ object Notifications {
     const val CHANNEL_SALES = "damdrop_sales"
 
     private const val TEAL_ACCENT = 0xFF06A59D.toInt()
-    private const val PRODUCT_ID_EXTRA = "product_id"
+    // All entry points use the same product-id extra key; posting a
+    // different key here meant notification taps never opened the product.
+    private const val PRODUCT_ID_EXTRA = Constants.EXTRA_PRODUCT_ID
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
