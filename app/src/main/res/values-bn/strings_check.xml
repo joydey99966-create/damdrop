@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Check-now outcome messages (audit F2 / SKIPPED fix). -->
+<resources>
+    <string name="v4_check_skipped_paused">যাচাই বন্ধ আছে — যাচাই করতে আবার চালু করো</string>
+    <string name="v4_check_skipped_wishlist">কিনতে চাইয়ে আছে — যাচাই করতে ট্র্যাকিং শুরু করো</string>
+</resources>
