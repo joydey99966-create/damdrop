@@ -112,4 +112,7 @@ dependencies {
     implementation(libs.vico.compose.m3)
 
     testImplementation(libs.junit)
+    testImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.androidx.test.junit)
 }

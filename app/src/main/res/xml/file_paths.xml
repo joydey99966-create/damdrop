@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Deal-card PNGs shared through FileProvider (Phase C ShareHelper). -->
+    <cache-path name="shared" path="shared/" />
+    <files-path name="shared" path="shared/" />
+    <external-cache-path name="shared" path="shared/" />
+</paths>
