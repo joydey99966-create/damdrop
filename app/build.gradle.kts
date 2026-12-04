@@ -111,6 +111,10 @@ dependencies {
     // Vico — maintained Compose chart library (Material 3 theming + zoom/scroll out of the box).
     implementation(libs.vico.compose.m3)
 
+    // Feature 11: on-device barcode/QR decoding. Bundles camera + ZXing; no
+    // server, no account, no API key, no network. One scanner library only.
+    implementation(libs.zxing.android.embedded)
+
     testImplementation(libs.junit)
     testImplementation(libs.androidx.room.testing)
     testImplementation(libs.org.json)

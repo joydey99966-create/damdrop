@@ -18,12 +18,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -68,6 +72,7 @@ import com.damdrop.app.web.TAP_TO_SELECT_JS
 fun AddScreen(
     onCancel: () -> Unit,
     onProductSaved: (Long) -> Unit,
+    onScanBarcode: () -> Unit = {},
     initialUrl: String? = null,
     reselectProductId: Long? = null,
     viewModel: AddViewModel = viewModel(),
@@ -147,6 +152,16 @@ fun AddScreen(
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = { viewModel.openPage() }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.open_page))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = onScanBarcode, modifier = Modifier.fillMaxWidth()) {
+                        Icon(
+                            Icons.Filled.QrCodeScanner,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.v4_scan_barcode))
                     }
                 }
             } else {

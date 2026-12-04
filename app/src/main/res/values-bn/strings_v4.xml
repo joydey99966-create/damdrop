@@ -185,4 +185,18 @@
     <string name="v4_empty_buylist_subtitle">বিস্তারিত থেকে পণ্য বাছাই করে এখানে যোগ করো।</string>
     <string name="v4_empty_wishlist_subtitle">ট্র্যাক না করেই পরের জন্য পণ্য রাখো।</string>
 
+    <!-- Feature 11: barcode scan to add a product -->
+    <string name="v4_scan_barcode">বারকোড স্ক্যান করো</string>
+    <string name="v4_scan_hint">ক্যামেরাটি বারকোডের দিকে তাক করো</string>
+    <string name="v4_scan_torch">টর্চ</string>
+    <string name="v4_scan_cancel">স্ক্যান বাদ দাও</string>
+    <string name="v4_scan_result_title">বারকোড পাওয়া গেছে</string>
+    <string name="v4_scan_search_on">%1$s-এ খোঁজো</string>
+    <string name="v4_scan_manual_label">অথবা বারকোড নম্বর লিখো</string>
+    <string name="v4_scan_manual_hint">বারকোড নম্বর</string>
+    <string name="v4_scan_camera_denied">ক্যামেরা অনুমতি বন্ধ — বারকোড নম্বর লিখো।</string>
+    <string name="v4_scan_daraz">দারাজ</string>
+    <string name="v4_scan_startech">স্টার টেক</string>
+    <string name="v4_scan_dazzle">ড্যাজেল</string>
+
 </resources>

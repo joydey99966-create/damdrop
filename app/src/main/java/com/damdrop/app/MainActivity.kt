@@ -36,6 +36,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.damdrop.app.data.ProductRepository
 import com.damdrop.app.ui.add.AddScreen
+import com.damdrop.app.ui.add.BarcodeScannerScreen
 import com.damdrop.app.ui.alerts.AlertsScreen
 import com.damdrop.app.ui.alerts.AlertsViewModel
 import com.damdrop.app.ui.buylist.BuyListScreen
@@ -174,8 +175,24 @@ class MainActivity : ComponentActivity() {
                     ) { entry ->
                         AddScreen(
                             initialUrl = entry.arguments?.getString("url"),
+                            onScanBarcode = { nav.navigate("scan") },
                             onCancel = { nav.popBackStack() },
                             onProductSaved = { id -> nav.popBackStack(); nav.navigate("product/$id") },
+                        )
+                    }
+                    composable("scan") {
+                        BarcodeScannerScreen(
+                            onBack = { nav.popBackStack() },
+                            onUrlScanned = { url ->
+                                nav.navigate("add?url=${Uri.encode(url)}") {
+                                    popUpTo("scan") { inclusive = true }
+                                }
+                            },
+                            onShopSearch = { searchUrl ->
+                                nav.navigate("add?url=${Uri.encode(searchUrl)}") {
+                                    popUpTo("scan") { inclusive = true }
+                                }
+                            },
                         )
                     }
                     composable(

@@ -188,4 +188,18 @@
     <string name="v4_empty_buylist_subtitle">Mark products on Detail to add them here.</string>
     <string name="v4_empty_wishlist_subtitle">Save a product for later without tracking it.</string>
 
+    <!-- Feature 11: barcode scan to add a product -->
+    <string name="v4_scan_barcode">Scan barcode</string>
+    <string name="v4_scan_hint">Point the camera at the barcode</string>
+    <string name="v4_scan_torch">Torch</string>
+    <string name="v4_scan_cancel">Cancel scan</string>
+    <string name="v4_scan_result_title">Barcode found</string>
+    <string name="v4_scan_search_on">Search on %1$s</string>
+    <string name="v4_scan_manual_label">Or type the barcode number</string>
+    <string name="v4_scan_manual_hint">Barcode number</string>
+    <string name="v4_scan_camera_denied">Camera permission is off — type the barcode instead.</string>
+    <string name="v4_scan_daraz">Daraz</string>
+    <string name="v4_scan_startech">Star Tech</string>
+    <string name="v4_scan_dazzle">Dazzle</string>
+
 </resources>

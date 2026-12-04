@@ -18,6 +18,7 @@ a server. A new dependency needs a reason written here first (AGENTS.md).
 | Detekt | 1.23.8 | build | Static analysis; advisory on CI (`ignoreFailures = true`) |
 | Room testing (`androidx.room:room-testing`) | 2.7.2 | test + androidTest | Migration tests (`MigrationTestHelper`) — added 3 Dec 2026 by the tests agent for `MIGRATION_3_4`; test-only, never ships in the APK |
 | AndroidX Test Ext JUnit (`androidx.test.ext:junit`) | 1.2.1 | androidTest | `AndroidJUnit4` runner for the instrumented `MigrationTest` — added 3 Dec 2026 by the tests agent; test-only |
+| ZXing Android Embedded (`com.journeyapps:zxing-android-embedded`) | 4.3.0 | implementation | **Feature 11** barcode/QR scanning: bundles the camera preview + decoder fully on-device. No server, no account, no API key, no network call. Latest stable 4.x verified against the Maven mirror on 4 Dec 2026. One scanner library only. |
 
 ## Version catalog
 

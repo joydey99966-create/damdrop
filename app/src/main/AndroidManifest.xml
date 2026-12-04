@@ -3,6 +3,8 @@
 
     <!-- Network access to load shop pages in WebView. No app server is used. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Feature 11: on-device barcode scanning (no camera data leaves the phone). -->
+    <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
