@@ -75,6 +75,16 @@ private fun String.toBengaliDigits(): String {
     return map { if (it in '0'..'9') bn[it - '0'] else it }.joinToString("")
 }
 
+private fun formatFullDate(month: Int, day: Int, year: Int?): String {
+    val cal = Calendar.getInstance()
+    cal.set(Calendar.YEAR, year ?: 2026)
+    cal.set(Calendar.MONTH, month - 1)
+    cal.set(Calendar.DAY_OF_MONTH, day)
+    val pattern = if (year == null) "d MMM" else "d MMM yyyy"
+    return SimpleDateFormat(pattern, Locale.getDefault())
+        .format(cal.time).toBengaliDigits()
+}
+
 private fun formatDayMonth(month: Int, day: Int): String {
     val cal = Calendar.getInstance()
     // Audit #2, N12: a lenient Calendar in a non-leap year rolls 29 Feb
@@ -280,8 +290,8 @@ fun SaleEventsScreen(
             if (!state.hasImportedFile && state.coupons.isEmpty()) {
                 item {
                     EmptyState(
-                        message = stringResource(R.string.coupon_empty_no_file) + "\n" +
-                            stringResource(R.string.coupon_empty_no_file_subtitle),
+                        message = stringResource(R.string.coupon_empty_no_file),
+                        subtitle = stringResource(R.string.coupon_empty_no_file_subtitle),
                         actionLabel = stringResource(R.string.coupon_import),
                         onActionClick = { importLauncher.launch(arrayOf("application/json")) },
                     )
@@ -289,8 +299,8 @@ fun SaleEventsScreen(
             } else if (state.coupons.isEmpty()) {
                 item {
                     EmptyState(
-                        message = stringResource(R.string.coupon_empty_no_match) + "\n" +
-                            stringResource(R.string.coupon_empty_no_match_subtitle),
+                        message = stringResource(R.string.coupon_empty_no_match),
+                        subtitle = stringResource(R.string.coupon_empty_no_match_subtitle),
                         actionLabel = stringResource(R.string.coupon_import),
                         onActionClick = { importLauncher.launch(arrayOf("application/json")) },
                     )
@@ -408,9 +418,10 @@ private fun EventRow(
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = formatDayMonth(event.month, event.day) +
-                        (event.shop.takeIf { it.isNotBlank() }?.let { " • $it" } ?: "") +
-                        (event.year?.let { " • ${it.toString().toBengaliDigits()}" } ?: ""),
+                    // Always show a full date with year so same-named events
+                    // in different years (Eid 2026/2027) are distinguishable.
+                    text = formatFullDate(event.month, event.day, event.year) +
+                        (event.shop.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

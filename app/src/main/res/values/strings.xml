@@ -63,7 +63,7 @@
     <!-- Settings: battery -->
     <string name="settings_title">Settings</string>
     <string name="battery_title">Background checks &amp; battery</string>
-    <string name="battery_explanation">Android may delay background price checks to save battery. We always show the real last-checked time, but for checks every 15 minutes you can ask Android not to optimize this app.</string>
+    <string name="battery_explanation">Android may delay checks to save battery. Showing the real last-checked time is always honest.</string>
     <string name="battery_status_optimized">Battery optimization is on for DamDrop (checks may be delayed).</string>
     <string name="battery_status_not_optimized">DamDrop is exempt from battery optimization.</string>
     <string name="battery_request_button">Request battery-optimization exemption</string>

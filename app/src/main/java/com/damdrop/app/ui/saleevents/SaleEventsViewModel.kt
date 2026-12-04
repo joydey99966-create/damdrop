@@ -114,8 +114,11 @@ class SaleEventsViewModel(
         val nextPair = SaleCalendar.nextEvent(enabledEvents, now)
         _uiState.value = SaleEventsUiState(
             loading = false,
+            // Sort by next occurrence ascending (f5 demo §5); a fixed-year
+            // event that already passed has no next occurrence and goes last.
             events = events.sortedWith(
-                compareBy<SaleEvent> { it.month }.thenBy { it.day },
+                compareBy<SaleEvent> { SaleCalendar.daysUntil(it, now) }
+                    .thenBy { it.month }.thenBy { it.day },
             ),
             nextEvent = nextPair?.first,
             daysUntilNext = nextPair?.second,

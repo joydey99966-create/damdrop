@@ -162,6 +162,27 @@
     <string name="v4_export_csv">CSV রপ্তানি করো</string>
 <string name="v4_export_failed">এক্সপোর্ট ব্যর্থ হয়েছে</string>
     <string name="v4_weekly_summary">সাপ্তাহিক সারাংশ</string>
-    <string name="v4_features">ফিচার</string>
+    <string name="v4_features">টুলস</string>
+
+    <!-- §2 bottom navigation (5 tabs) -->
+    <string name="v4_nav_home">হোম</string>
+    <string name="v4_nav_stats">পরিসংখ্যান</string>
+    <string name="v4_nav_wishlist">ইচ্ছের তালিকা</string>
+    <string name="v4_nav_alerts">সতর্কতা</string>
+    <string name="v4_nav_buylist">কেনার তালিকা</string>
+
+    <!-- §5 Add screen guidance -->
+    <string name="v4_add_hint">দারাজ, স্টার টেক, ড্যাজেল ও বেশিরভাগ অনলাইন দোকানে কাজ করে</string>
+    <string name="v4_how_it_works">কীভাবে কাজ করে</string>
+    <string name="v4_how_step_1">১. পণ্যের লিংক পেস্ট করো</string>
+    <string name="v4_how_step_2">২. আমরা পেজ থেকে দাম শনাক্ত করি</string>
+    <string name="v4_how_step_3">৩. প্রতি ১৫ মিনিটে দাম যাচাই করে বদল হলে জানাই</string>
+
+    <!-- §4 shared empty-state subtitle -->
+    <string name="v4_empty_home_subtitle">দাম দেখতে একটি পণ্য ট্র্যাক করো।</string>
+    <string name="v4_empty_alerts_subtitle">দামের বদল এখানে দেখা যাবে।</string>
+    <string name="v4_empty_coupons_subtitle">কোড দেখতে coupons.json ফাইল ইম্পোর্ট করো।</string>
+    <string name="v4_empty_buylist_subtitle">বিস্তারিত থেকে পণ্য বাছাই করে এখানে যোগ করো।</string>
+    <string name="v4_empty_wishlist_subtitle">ট্র্যাক না করেই পরের জন্য পণ্য রাখো।</string>
 
 </resources>

@@ -104,4 +104,21 @@ object SaleCalendar {
             SaleEvent(id = 10, name = "Eid-ul-Adha Sale", month = 5, day = 16, year = 2027, shop = "All shops", isBuiltIn = true, enabled = true),
         )
     }
+
+    /**
+     * Fix built-in rows seeded by an older app with the old Eid 2026 dates.
+     * Only a built-in Eid 2026 row still carrying the OLD day is corrected;
+     * user-edited rows and all other events are returned untouched. Pure,
+     * so the upgrade rule is unit-testable without Room.
+     */
+    fun correctOldEidDates(events: List<SaleEvent>): List<SaleEvent> = events.map { event ->
+        if (!event.isBuiltIn || event.year != 2026) return@map event
+        when {
+            event.name.equals("Eid-ul-Fitr Sale", ignoreCase = true) &&
+                event.month == 3 && event.day == 20 -> event.copy(day = 21)
+            event.name.equals("Eid-ul-Adha Sale", ignoreCase = true) &&
+                event.month == 5 && event.day == 27 -> event.copy(day = 28)
+            else -> event
+        }
+    }
 }

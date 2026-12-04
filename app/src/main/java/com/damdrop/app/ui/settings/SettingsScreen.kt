@@ -338,11 +338,10 @@ fun SettingsScreen(
                 }
             }
 
+            // Tools card (§5): shortcuts to other sections, not alert settings.
             Section(stringResource(R.string.v4_features)) {
                 FeatureRow(stringResource(R.string.stats_title), onOpenStats)
-                FeatureRow(stringResource(R.string.wishlist_title), onOpenWishlist)
-                FeatureRow(stringResource(R.string.alerts_title), onOpenAlerts)
-                FeatureRow(stringResource(R.string.v4_buy_list), onOpenBuyList)
+                FeatureRow(stringResource(R.string.v4_coupons), onOpenSaleEvents)
                 FeatureRow(stringResource(R.string.sale_title), onOpenSaleEvents)
             }
 

@@ -9,15 +9,26 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -31,6 +42,7 @@ import com.damdrop.app.ui.buylist.BuyListScreen
 import com.damdrop.app.ui.buylist.BuyListViewModel
 import com.damdrop.app.ui.crossshop.CrossShopScreen
 import com.damdrop.app.ui.crossshop.CrossShopViewModel
+import com.damdrop.app.ui.components.DamDropBottomNav
 import com.damdrop.app.ui.detail.DetailScreen
 import com.damdrop.app.ui.home.HomeScreen
 import com.damdrop.app.ui.onboarding.OnboardingScreen
@@ -102,6 +114,19 @@ class MainActivity : ComponentActivity() {
                 else -> ThemeMode.SYSTEM
             }
 
+            // Status-bar icons follow the theme on every screen (F8):
+            // dark icons on light (cream), light icons on dark (plum).
+            val isDark = when (themeMode) {
+                ThemeMode.DARK -> true
+                ThemeMode.LIGHT -> false
+                ThemeMode.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
+            }
+            LaunchedEffect(isDark) {
+                WindowCompat.getInsetsController(window, window.decorView)?.let { controller ->
+                    controller.isAppearanceLightStatusBars = !isDark
+                }
+            }
+
             DamDropTheme(themeMode = themeMode) {
                 val nav = rememberNavController()
                 val sharedUrl by sharedUrlState
@@ -124,6 +149,7 @@ class MainActivity : ComponentActivity() {
 
                 NavHost(navController = nav, startDestination = startDestination) {
                     composable("home") {
+                        PrimaryNavScaffold(nav) {
                         HomeScreen(
                             onAddProduct = { nav.navigate("add") },
                             onAddProductWithUrl = { url -> nav.navigate("add?url=${Uri.encode(url)}") },
@@ -134,6 +160,7 @@ class MainActivity : ComponentActivity() {
                             onOpenAlerts = { nav.navigate("alerts") },
                             onOpenBuyList = { nav.navigate("buylist") },
                         )
+                        }
                     }
                     composable(
                         route = "add?url={url}",
@@ -188,6 +215,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     composable("stats") {
+                        PrimaryNavScaffold(nav) {
                         val repository = ProductRepository.getInstance(applicationContext)
                         val vm: StatsViewModel = viewModel(
                             factory = vmFactory { StatsViewModel(repository) },
@@ -198,8 +226,10 @@ class MainActivity : ComponentActivity() {
                             onAddProduct = { nav.navigate("add") },
                             onProductClick = { id -> nav.navigate("product/$id") },
                         )
+                        }
                     }
                     composable("wishlist") {
+                        PrimaryNavScaffold(nav) {
                         val repository = ProductRepository.getInstance(applicationContext)
                         val vm: WishlistViewModel = viewModel(
                             factory = vmFactory { WishlistViewModel(application, repository) },
@@ -210,8 +240,10 @@ class MainActivity : ComponentActivity() {
                             onAddProduct = { nav.navigate("add") },
                             onProductClick = { id -> nav.navigate("product/$id") },
                         )
+                        }
                     }
                     composable("alerts") {
+                        PrimaryNavScaffold(nav) {
                         val repository = ProductRepository.getInstance(applicationContext)
                         val vm: AlertsViewModel = viewModel(
                             factory = vmFactory { AlertsViewModel(repository) },
@@ -221,8 +253,10 @@ class MainActivity : ComponentActivity() {
                             onBack = { nav.popBackStack() },
                             onProductClick = { id -> nav.navigate("product/$id") },
                         )
+                        }
                     }
                     composable("buylist") {
+                        PrimaryNavScaffold(nav) {
                         val repository = ProductRepository.getInstance(applicationContext)
                         val vm: BuyListViewModel = viewModel(
                             factory = vmFactory { BuyListViewModel(repository) },
@@ -233,6 +267,7 @@ class MainActivity : ComponentActivity() {
                             onViewProducts = { nav.popBackStack() },
                             onProductClick = { id -> nav.navigate("product/$id") },
                         )
+                        }
                     }
                     composable("saleevents") {
                         val repository = ProductRepository.getInstance(applicationContext)
@@ -341,6 +376,33 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private val URL_REGEX = Regex("https?://\\S+")
+    }
+}
+
+/**
+ * Persistent bottom nav (v4 demo §2) on the five primary screens. Content is
+ * padded above the bar so nothing is ever hidden; tapping the current tab
+ * re-navigates with launchSingleTop which also scrolls its content to top.
+ */
+@Composable
+private fun PrimaryNavScaffold(nav: NavHostController, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().padding(bottom = 80.dp)) { content() }
+        Box(Modifier.fillMaxWidth().align(Alignment.BottomCenter)) {
+            DamDropBottomNav(
+                currentRoute = nav.currentBackStackEntry?.destination?.route ?: "home",
+                onNavigate = { route ->
+                    val alreadySelected = nav.currentBackStackEntry?.destination?.route == route
+                    nav.navigate(route) {
+                        // Re-selecting the current tab recreates the destination,
+                        // which scrolls its content back to the top.
+                        if (alreadySelected) popUpTo(route) { inclusive = true }
+                        else popUpTo("home") { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
     }
 }
 

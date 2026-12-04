@@ -165,6 +165,27 @@
     <string name="v4_export_csv">Export CSV</string>
 <string name="v4_export_failed">Export failed</string>
     <string name="v4_weekly_summary">Weekly summary</string>
-    <string name="v4_features">Features</string>
+    <string name="v4_features">Tools</string>
+
+    <!-- §2 bottom navigation (5 tabs) -->
+    <string name="v4_nav_home">Home</string>
+    <string name="v4_nav_stats">Stats</string>
+    <string name="v4_nav_wishlist">Wishlist</string>
+    <string name="v4_nav_alerts">Alerts</string>
+    <string name="v4_nav_buylist">Buy-list</string>
+
+    <!-- §5 Add screen guidance -->
+    <string name="v4_add_hint">Works with Daraz, Star Tech, Dazzle and most online shops</string>
+    <string name="v4_how_it_works">How it works</string>
+    <string name="v4_how_step_1">1. Paste a product link</string>
+    <string name="v4_how_step_2">2. We detect the price on the page</string>
+    <string name="v4_how_step_3">3. We check it every 15 min and alert you on a change</string>
+
+    <!-- §4 shared empty-state subtitle -->
+    <string name="v4_empty_home_subtitle">Track a product to see its price here.</string>
+    <string name="v4_empty_alerts_subtitle">Price changes will appear here.</string>
+    <string name="v4_empty_coupons_subtitle">Import a coupons.json file to see codes.</string>
+    <string name="v4_empty_buylist_subtitle">Mark products on Detail to add them here.</string>
+    <string name="v4_empty_wishlist_subtitle">Save a product for later without tracking it.</string>
 
 </resources>

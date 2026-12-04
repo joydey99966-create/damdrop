@@ -112,8 +112,8 @@ fun BuyListScreen(
 
         if (state.items.isEmpty()) {
             EmptyState(
-                message = stringResource(R.string.buylist_empty) + "\n" +
-                    stringResource(R.string.buylist_empty_subtitle),
+                message = stringResource(R.string.buylist_empty),
+                subtitle = stringResource(R.string.v4_empty_buylist_subtitle),
                 actionLabel = stringResource(R.string.buylist_view_products),
                 onActionClick = onViewProducts,
             )

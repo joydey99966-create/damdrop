@@ -155,8 +155,8 @@ fun WishlistScreen(
 
         if (state.items.isEmpty()) {
             EmptyState(
-                message = stringResource(R.string.wishlist_empty) + "\n" +
-                    stringResource(R.string.wishlist_empty_subtitle),
+                message = stringResource(R.string.wishlist_empty),
+                subtitle = stringResource(R.string.wishlist_empty_subtitle),
                 actionLabel = stringResource(R.string.wishlist_add_product),
                 onActionClick = onAddProduct,
             )

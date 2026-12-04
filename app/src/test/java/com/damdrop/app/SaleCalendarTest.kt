@@ -106,4 +106,24 @@ class SaleCalendarTest {
         assertTrue(events.any { it.name == "Eid-ul-Adha Sale" && it.year == 2026 && it.month == 5 && it.day == 28 })
         assertTrue(events.any { it.name == "Eid-ul-Adha Sale" && it.year == 2027 && it.month == 5 && it.day == 16 })
     }
+
+    @Test fun `upgrade corrects old seeded Eid 2026 dates but leaves user edits and other rows untouched`() {
+        val oldFitr = event("Eid-ul-Fitr Sale", 3, 20, year = 2026)
+        val oldAdha = event("Eid-ul-Adha Sale", 5, 27, year = 2026)
+        val userEdited = event("Eid-ul-Fitr Sale", 3, 19, year = 2026).copy(isBuiltIn = false)
+        val other = event("Daraz 9.9", 9, 9)
+        val fixed = SaleCalendar.correctOldEidDates(listOf(oldFitr, oldAdha, userEdited, other))
+        assertEquals(21, fixed[0].day)
+        assertEquals(28, fixed[1].day)
+        assertEquals(19, fixed[2].day) // user-edited row untouched
+        assertEquals(9, fixed[3].day)  // unrelated row untouched
+    }
+
+    @Test fun `already-correct built-in Eid 2026 rows are unchanged`() {
+        val fitr = event("Eid-ul-Fitr Sale", 3, 21, year = 2026)
+        val adha = event("Eid-ul-Adha Sale", 5, 28, year = 2026)
+        val fixed = SaleCalendar.correctOldEidDates(listOf(fitr, adha))
+        assertEquals(fitr, fixed[0])
+        assertEquals(adha, fixed[1])
+    }
 }

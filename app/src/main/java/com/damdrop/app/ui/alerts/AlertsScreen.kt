@@ -138,9 +138,11 @@ fun AlertsScreen(
                 message = if (state.items.isNotEmpty()) {
                     stringResource(R.string.alerts_empty_filtered)
                 } else {
-                    stringResource(R.string.alerts_empty) + "\n" +
-                        stringResource(R.string.alerts_empty_subtitle)
+                    stringResource(R.string.alerts_empty)
                 },
+                subtitle = if (state.items.isEmpty()) {
+                    stringResource(R.string.v4_empty_alerts_subtitle)
+                } else null,
             )
             return@Column
         }

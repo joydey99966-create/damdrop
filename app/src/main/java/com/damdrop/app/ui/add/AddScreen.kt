@@ -23,6 +23,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -92,11 +93,9 @@ fun AddScreen(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (state.urlToLoad == null) {
-                // ---- Step 1: paste link ----
+                // ---- Step 1: paste link (top of screen, no empty gap) ----
                 Column(
-                    Modifier.fillMaxSize().padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    Modifier.fillMaxSize().padding(16.dp),
                 ) {
                     OutlinedTextField(
                         value = state.link,
@@ -110,6 +109,31 @@ fun AddScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.v4_add_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = false, onClick = {}, label = { Text("Daraz") })
+                        FilterChip(selected = false, onClick = {}, label = { Text("Star Tech") })
+                        FilterChip(selected = false, onClick = {}, label = { Text("Dazzle") })
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    androidx.compose.material3.HorizontalDivider()
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.v4_how_it_works),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.v4_how_step_1), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.v4_how_step_2), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.v4_how_step_3), style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(24.dp))
                     OutlinedButton(
                         onClick = {
                             val clip = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -120,7 +144,7 @@ fun AddScreen(
                     ) {
                         Text(stringResource(R.string.v4_paste))
                     }
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(8.dp))
                     Button(onClick = { viewModel.openPage() }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.open_page))
                     }

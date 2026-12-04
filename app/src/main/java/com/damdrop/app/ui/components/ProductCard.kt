@@ -146,23 +146,8 @@ fun ProductCard(
                 modifier = Modifier.alpha(if (paused) 0.6f else 1f),
                 verticalAlignment = Alignment.Top,
             ) {
-                // Thumbnail placeholder (no image library): wallet mark.
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .background(
-                            MaterialTheme.colorScheme.surfaceVariant,
-                            RoundedCornerShape(8.dp),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.AccountBalanceWallet,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
+                // Shop monogram tile (visual system §6): no image library.
+                ShopMonogram(shop = shop)
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(

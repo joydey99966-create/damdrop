@@ -245,15 +245,7 @@ fun HomeScreen(
                     }
                 }
 
-                // ---- category chips ----
-                item {
-                    TabChips(
-                        tab = state.tab,
-                        trackingCount = state.trackingCount,
-                        wishlistCount = state.wishlistCount,
-                        onTabChange = viewModel::onTabChange,
-                    )
-                }
+                // (Category chips removed: navigation is now the persistent bottom bar.)
 
                 // ---- buy-list summary card (hidden when empty) ----
                 if (state.buyListTotals.isNotEmpty()) {
@@ -292,7 +284,8 @@ fun HomeScreen(
                                 message = stringResource(R.string.no_search_results),
                             )
                             else -> EmptyState(
-                                message = stringResource(R.string.empty_subtitle),
+                                message = stringResource(R.string.empty_title),
+                                subtitle = stringResource(R.string.v4_empty_home_subtitle),
                                 actionLabel = stringResource(R.string.add_product),
                                 onActionClick = onAddProduct,
                             )
@@ -429,8 +422,8 @@ private fun HeroCard(
     // currencies are never converted into it.
     val heroEntry = savedThisMonth.entries.firstOrNull { it.key == "৳" }
         ?: savedThisMonth.entries.firstOrNull()
-    val heroAmount = heroEntry?.let { displayAmount(it.value, it.key) }
-        ?: displayAmount(0.0, "৳")
+    // Never show a fake ৳0 when there is nothing to measure — show "—".
+    val heroAmount = heroEntry?.let { displayAmount(it.value, it.key) } ?: "—"
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -451,6 +444,12 @@ private fun HeroCard(
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold,
             )
+            if (productsTracked == 0) {
+                Text(
+                    text = stringResource(R.string.v4_empty_home_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             Text(
                 text = "${formatCount(productsTracked)} ${stringResource(R.string.v4_products_tracked)}",
                 style = MaterialTheme.typography.bodyMedium,

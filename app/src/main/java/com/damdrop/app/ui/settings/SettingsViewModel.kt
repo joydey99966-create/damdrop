@@ -71,6 +71,14 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             val events = repository.getSaleEvents()
             if (events.isEmpty()) {
                 SaleCalendar.defaultEvents().forEach { repository.saveSaleEvent(it) }
+            } else {
+                // F5: correct built-in rows seeded by an older app with the
+                // old Eid 2026 dates. Only built-ins with the old day change;
+                // user-edited rows and all other events are left untouched.
+                SaleCalendar.correctOldEidDates(events).forEach { corrected ->
+                    val original = events.first { it.id == corrected.id }
+                    if (corrected != original) repository.saveSaleEvent(corrected)
+                }
             }
             refreshSaleEvents()
         }
