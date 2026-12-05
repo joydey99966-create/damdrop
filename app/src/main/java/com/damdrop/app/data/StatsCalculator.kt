@@ -111,3 +111,75 @@ object StatsCalculator {
         )
     }
 }
+
+// ---- Feature 16: yearly savings review ----
+
+data class YearlyDeal(
+    val productId: Long,
+    val name: String,
+    val shop: String,
+    val currency: String,
+    val dropPercent: Double,
+    val saved: Double,
+)
+
+data class YearlySavingsResult(
+    /** One total per currency, never converted or mixed. */
+    val totals: Map<String, Double>,
+    /** TRACKING products that actually contributed a positive saving. */
+    val productCount: Int,
+    /** Biggest % drop first; exact tie -> larger saving first. Never padded. */
+    val deals: List<YearlyDeal>,
+)
+
+/**
+ * Yearly total (feature 16). The rules are the SAME as the "This month"
+ * calculation in [StatsCalculator.compute]: TRACKING products only, >= 2
+ * price points, saved = first - current added only when saved > 0 and the
+ * first price is > 0, one total per currency. The only change is the window:
+ * the FIRST point must fall in the calendar year being reviewed. A product
+ * whose first point is older belongs to that earlier year, even if it kept
+ * dropping this year. No new table, no new field, no conversion.
+ */
+object YearlySavings {
+    fun compute(
+        products: List<Product>,
+        pointsByProduct: Map<Long, List<PricePoint>>,
+        yearStartMillis: Long,
+    ): YearlySavingsResult {
+        val totals = mutableMapOf<String, Double>()
+        val deals = mutableListOf<YearlyDeal>()
+        var productCount = 0
+
+        for (product in products) {
+            if (product.status != Constants.STATUS_TRACKING) continue
+            val points = (pointsByProduct[product.id] ?: emptyList()).sortedBy { it.recordedAt }
+            if (points.size < 2) continue
+            val first = points.first()
+            if (first.recordedAt < yearStartMillis) continue
+            val current = points.last()
+            val currency = current.currency.ifBlank { first.currency }
+            val saved = first.price - current.price
+            if (saved <= 0 || first.price <= 0) continue
+
+            totals[currency] = (totals[currency] ?: 0.0) + saved
+            productCount++
+            deals += YearlyDeal(
+                productId = product.id,
+                name = product.name,
+                shop = product.shopDomain,
+                currency = currency,
+                dropPercent = saved / first.price * 100.0,
+                saved = saved,
+            )
+        }
+
+        return YearlySavingsResult(
+            totals = totals.toMap(),
+            productCount = productCount,
+            deals = deals.sortedWith(
+                compareByDescending<YearlyDeal> { it.dropPercent }.thenByDescending { it.saved }
+            ),
+        )
+    }
+}

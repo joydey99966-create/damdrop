@@ -220,4 +220,10 @@
     <string name="v4_share_chart">চার্ট শেয়ার করো</string>
     <string name="v4_share_chart_text">%1$s এখন %2$s — DamDrop দিয়ে দাম ট্র্যাক করছি।</string>
 
+    <!-- Feature 16: yearly savings review -->
+    <string name="v4_yearly_saved">এই বছর %1$s বাঁচালে</string>
+    <string name="v4_yearly_from_products">%1$sটা পণ্য থেকে</string>
+    <string name="v4_yearly_share">শেয়ার করো</string>
+    <string name="v4_yearly_share_text">এই বছর DamDrop দিয়ে %1$s বাঁচালাম।</string>
+
 </resources>

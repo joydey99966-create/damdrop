@@ -1,10 +1,20 @@
 package com.damdrop.app.ui.stats
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.damdrop.app.Constants
+import com.damdrop.app.R
+import com.damdrop.app.data.PricePoint
 import com.damdrop.app.data.Product
 import com.damdrop.app.data.ProductRepository
+import com.damdrop.app.data.YearlyDeal
+import com.damdrop.app.data.YearlySavings
+import com.damdrop.app.ui.share.ShareHelper
+import com.damdrop.app.ui.share.YearlyReviewData
+import com.damdrop.app.ui.share.YearlyReviewDeal
+import com.damdrop.app.ui.share.YearlyReviewRenderer
+import com.damdrop.app.ui.share.YearlyReviewSpec
 import java.util.Calendar
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -60,6 +70,10 @@ data class StatsUiState(
     val mostTrackedShop: String? = null,
     val mostTrackedShopCount: Int = 0,
     val bestDeal: BestDeal? = null,
+    /** Feature 16: empty means there is no saving this year — hide the card. */
+    val yearlyTotals: List<CurrencyTotal> = emptyList(),
+    val yearlyProductCount: Int = 0,
+    val yearlyDeals: List<YearlyDeal> = emptyList(),
 )
 
 class StatsViewModel(
@@ -86,6 +100,11 @@ class StatsViewModel(
         val now = System.currentTimeMillis()
         val todayStart = startOfToday(now)
         val monthStart = startOfMonth(now)
+        val yearStart = startOfYear(now)
+
+        // Feature 16 reuses the SAME points already fetched for the hero
+        // stats — no extra Room queries and no change to those calculations.
+        val pointsByProduct = mutableMapOf<Long, List<PricePoint>>()
 
         var checkedToday = 0
         var productsTracked = 0
@@ -98,6 +117,7 @@ class StatsViewModel(
         for (product in tracking) {
             val points = repository.getPoints(product.id)
                 .sortedBy { it.recordedAt }
+            pointsByProduct[product.id] = points
             if (points.size < 2) continue
             // Audit #2, L3 (engine StatsCalculator): productsTracked and
             // mostTrackedShop count ONLY >= 2-point products.
@@ -147,6 +167,10 @@ class StatsViewModel(
             .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
             .firstOrNull()
 
+        // Feature 16: same rules as "This month", different window (1 Jan
+        // local to now). The hero numbers above are deliberately untouched.
+        val yearly = YearlySavings.compute(tracking, pointsByProduct, yearStart)
+
         _uiState.value = StatsUiState(
             loading = false,
             hasProducts = tracking.isNotEmpty(),
@@ -164,6 +188,11 @@ class StatsViewModel(
             mostTrackedShop = mostTracked?.key,
             mostTrackedShopCount = mostTracked?.value ?: 0,
             bestDeal = bestDeal,
+            yearlyTotals = yearly.totals.entries
+                .map { CurrencyTotal(it.key, it.value) }
+                .sortedBy { it.currency },
+            yearlyProductCount = yearly.productCount,
+            yearlyDeals = yearly.deals.take(3),
         )
     }
 
@@ -186,5 +215,45 @@ class StatsViewModel(
         cal.set(Calendar.SECOND, 0)
         cal.set(Calendar.MILLISECOND, 0)
         return cal.timeInMillis
+    }
+
+    private fun startOfYear(nowMillis: Long): Long {
+        val cal = Calendar.getInstance()
+        cal.timeInMillis = nowMillis
+        cal.set(Calendar.DAY_OF_YEAR, 1)
+        cal.set(Calendar.HOUR_OF_DAY, 0)
+        cal.set(Calendar.MINUTE, 0)
+        cal.set(Calendar.SECOND, 0)
+        cal.set(Calendar.MILLISECOND, 0)
+        return cal.timeInMillis
+    }
+
+    /**
+     * Feature 16: share the already-computed yearly review. Same cache +
+     * FileProvider + Sharesheet path as the deal card and the chart image.
+     */
+    fun shareYearlyReview(context: Context, bangla: Boolean, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val state = _uiState.value
+            if (state.yearlyTotals.isEmpty()) {
+                onResult(false)
+                return@launch
+            }
+            val data = YearlyReviewData(
+                totals = state.yearlyTotals.map { it.currency to it.amount },
+                productCount = state.yearlyProductCount,
+                deals = state.yearlyDeals.map {
+                    YearlyReviewDeal(it.name, it.shop, it.currency, it.dropPercent, it.saved)
+                },
+                bangla = bangla,
+            )
+            val bitmap = YearlyReviewRenderer.render(data)
+            val totalsText = state.yearlyTotals.joinToString(" • ") {
+                YearlyReviewSpec.money(it.amount, it.currency, bangla)
+            }
+            val shareText = context.getString(R.string.v4_yearly_share_text, totalsText)
+            val fileName = "yearly-${System.currentTimeMillis()}"
+            onResult(ShareHelper.shareBitmap(context, bitmap, fileName, shareText) != null)
+        }
     }
 }

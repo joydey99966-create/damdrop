@@ -223,4 +223,10 @@
     <string name="v4_share_chart">Share chart</string>
     <string name="v4_share_chart_text">%1$s is now %2$s — Tracked with DamDrop.</string>
 
+    <!-- Feature 16: yearly savings review -->
+    <string name="v4_yearly_saved">This year you saved %1$s</string>
+    <string name="v4_yearly_from_products">from %1$s products</string>
+    <string name="v4_yearly_share">Share</string>
+    <string name="v4_yearly_share_text">This year I saved %1$s with DamDrop.</string>
+
 </resources>

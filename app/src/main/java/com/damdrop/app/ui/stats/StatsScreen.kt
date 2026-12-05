@@ -8,21 +8,30 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -95,6 +104,10 @@ fun StatsScreen(
     onProductClick: (Long) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    // The in-app language toggle changes the Activity config locale.
+    val bangla = context.resources.configuration.locales[0].language == "bn"
+    var sharingYearly by remember { mutableStateOf(false) }
     // Currency toggle: shown only when every total is in a single currency.
     var displayCurrency by rememberSaveable { mutableStateOf("৳") }
 
@@ -170,6 +183,60 @@ fun StatsScreen(
                             TextButton(onClick = { displayCurrency = "$" }) {
                                 Text("$ USD", color = MaterialTheme.colorScheme.onPrimary)
                             }
+                        }
+                    }
+                }
+            }
+
+            // Feature 16: yearly review sits below the hero, above the grid.
+            // Shown ONLY when at least one real saving exists this calendar
+            // year — never an empty / ৳0 / "not enough data" card.
+            if (state.yearlyTotals.isNotEmpty()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = stringResource(
+                                R.string.v4_yearly_saved,
+                                yearlyTotalsText(state.yearlyTotals),
+                            ),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.v4_yearly_from_products,
+                                state.yearlyProductCount.toString().toBengaliDigits(),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                sharingYearly = true
+                                viewModel.shareYearlyReview(context, bangla) {
+                                    sharingYearly = false
+                                }
+                            },
+                            enabled = !sharingYearly,
+                        ) {
+                            if (sharingYearly) {
+                                CircularProgressIndicator(
+                                    Modifier.size(14.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                            }
+                            Icon(Icons.Filled.Share, contentDescription = null)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.v4_yearly_share))
                         }
                     }
                 }
@@ -298,6 +365,10 @@ private fun totalsText(totals: List<CurrencyTotal>, displayCurrency: String): St
         formatMoneyConverted(it.amount, it.currency, displayCurrency)
     }
 }
+
+/** Yearly totals are NEVER converted or mixed: one line item per currency. */
+private fun yearlyTotalsText(totals: List<CurrencyTotal>): String =
+    totals.joinToString("\n") { formatMoney(it.amount, it.currency) }
 
 @Composable
 private fun StatCell(
