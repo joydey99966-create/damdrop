@@ -110,6 +110,9 @@
     <string name="widget_description">Tracked products with current prices and change.</string>
     <string name="widget_empty">No products tracked yet</string>
     <string name="widget_add_product">Add product</string>
+    <!-- Feature 17: widget biggest drop today -->
+    <string name="widget_no_drops">No price drops yet today</string>
+    <string name="widget_drop_badge">↓ −%1$s</string>
 
     <string name="settings_language">Language</string>
     <string name="language_system">System</string>

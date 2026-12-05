@@ -110,6 +110,9 @@
     <string name="widget_description">ট্র্যাক করা পণ্য ও বর্তমান দাম।</string>
     <string name="widget_empty">কোনো প্রোডাক্ট ট্র্যাক করা হয়নি</string>
     <string name="widget_add_product">পণ্য যোগ করুন</string>
+    <!-- Feature 17: widget biggest drop today -->
+    <string name="widget_no_drops">আজ এখনো কোনো দাম কমেনি</string>
+    <string name="widget_drop_badge">↓ −%1$s</string>
 
     <string name="settings_language">ভাষা</string>
     <string name="language_system">সিস্টেম</string>
