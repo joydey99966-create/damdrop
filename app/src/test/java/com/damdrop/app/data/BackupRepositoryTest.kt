@@ -81,6 +81,7 @@ class BackupRepositoryTest {
         dealScore = 72,
         dealBand = "GOOD",
         dealComputedAt = 1_700_000_300_000L,
+        snoozedUntil = 1_700_000_400_000L,
     )
 
     private fun minimalProduct() = Product(
@@ -112,6 +113,8 @@ class BackupRepositoryTest {
         assertEquals(72, parsed.dealScore ?: -1)
         assertEquals("GOOD", parsed.dealBand)
         assertEquals(1_700_000_300_000L, parsed.dealComputedAt ?: -1L)
+        // Feature 13
+        assertEquals(1_700_000_400_000L, parsed.snoozedUntil ?: -1L)
         // The Phase 2 field that used to be dropped.
         assertEquals("Price dropped 5%", parsed.lastCheckedStatusMessage)
         // Core fields ride along.
@@ -138,10 +141,23 @@ class BackupRepositoryTest {
         assertNull(parsed.dealScore)
         assertNull(parsed.dealBand)
         assertNull(parsed.dealComputedAt)
+        assertNull(parsed.snoozedUntil)
         assertNull(parsed.lastCheckedStatusMessage)
         assertNull(parsed.currentPrice)
         assertNull(parsed.targetPrice)
         assertNull(parsed.imageUrl)
+    }
+
+    @Test fun `old backup without snoozedUntil imports as not-snoozed`() {
+        // An export made before feature 13 has no "snoozedUntil" key at all.
+        // parseProduct must tolerate its absence (isNull also covers a missing
+        // key) and import the product with snoozedUntil = null, no crash.
+        val old = BackupRepository.productJson(fullProduct()).apply { remove("snoozedUntil") }
+        val parsed = BackupRepository.parseProduct(old)
+        assertNull(parsed.snoozedUntil)
+        // The rest of the product still round-trips.
+        assertEquals("Logitech G502 HERO", parsed.name)
+        assertEquals(4750.0, parsed.currentPrice ?: -1.0, 0.0)
     }
 
     @Test fun `note and reminder are independent - one set, the other null`() {

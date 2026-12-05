@@ -50,4 +50,7 @@ data class Product(
     val dealScore: Int? = null,
     val dealBand: String? = null,
     val dealComputedAt: Long? = null,
+
+    // ---- Feature 13: snooze alerts ----
+    val snoozedUntil: Long? = null,
 )

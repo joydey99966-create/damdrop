@@ -26,6 +26,7 @@ import com.damdrop.app.ui.share.DealCardData
 import java.time.LocalDate
 import com.damdrop.app.ui.share.DealCardPoint
 import com.damdrop.app.ui.share.ShareHelper
+import com.damdrop.app.util.SnoozeUtils
 import com.damdrop.app.worker.CheckOutcome
 import com.damdrop.app.worker.Notifications
 import com.damdrop.app.worker.PriceChecker
@@ -205,7 +206,12 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                 targetNotified = targetAlreadyMet,
             )
             repository.updateProduct(saved)
-            if (fireTargetNow && current != null && targetPrice != null) {
+            // Feature 13: an already-met target saved while snoozed is muted.
+            // Bookkeeping above still records it, so no stale TARGET fires
+            // later on expiry / unmute - alerts resume from the next fresh check.
+            if (fireTargetNow && current != null && targetPrice != null &&
+                SnoozeUtils.allowPriceAlert(p, System.currentTimeMillis())
+            ) {
                 Notifications.notifyAlert(
                     getApplication(),
                     saved,
@@ -242,6 +248,23 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val p = repository.getProduct(productId) ?: return@launch
             repository.updateProduct(p.copy(isBuyList = buyList))
+        }
+    }
+
+    /** Feature 13: snooze alerts for 7 or 30 days, or turn off. */
+    fun setSnooze(productId: Long, days: Int?) {
+        viewModelScope.launch {
+            val p = repository.getProduct(productId) ?: return@launch
+            val snoozedUntil = days?.let { System.currentTimeMillis() + days.toLong() * 24 * 60 * 60 * 1000L }
+            repository.updateProduct(p.copy(snoozedUntil = snoozedUntil))
+        }
+    }
+
+    /** Clear snooze (unmute). */
+    fun clearSnooze(productId: Long) {
+        viewModelScope.launch {
+            val p = repository.getProduct(productId) ?: return@launch
+            repository.updateProduct(p.copy(snoozedUntil = null))
         }
     }
 

@@ -325,6 +325,7 @@ fun HomeScreen(
                             onCheckNow = { viewModel.checkNow(row.product.id) },
                             onReselectPrice = { onReselectPrice(row.product.id) },
                             onPauseToggle = { paused -> viewModel.setPaused(row.product, paused) },
+                            onUnmute = { viewModel.clearSnooze(row.product.id) },
                             onShare = {
                                 viewModel.shareDealCard(context, row.product.id, bangla) { ok ->
                                     if (!ok) showMessage(context.getString(R.string.v4_share_failed))
@@ -629,10 +630,14 @@ private fun SwipeToDeleteItem(
     onCheckNow: () -> Unit,
     onReselectPrice: () -> Unit,
     onPauseToggle: (Boolean) -> Unit,
+    onUnmute: () -> Unit,
     onShare: () -> Unit,
     onOverflow: () -> Unit,
 ) {
     val product = row.product
+    // In-app language toggle changes the Activity config locale; honour it
+    // for the snooze date so Bangla mode shows Bengali digits.
+    val dateLocale = LocalContext.current.resources.configuration.locales[0]
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
             if (value == SwipeToDismissBoxValue.EndToStart || value == SwipeToDismissBoxValue.StartToEnd) {
@@ -712,8 +717,13 @@ private fun SwipeToDeleteItem(
                 stringResource(R.string.v4_next_check, DateUtils.formatTime(it))
             },
             paused = product.paused,
+            // Feature 13: caller-formatted line, Bengali digits via the locale.
+            snoozeLine = product.snoozedUntil
+                ?.takeIf { it > System.currentTimeMillis() }
+                ?.let { stringResource(R.string.v4_snoozed_until, DateUtils.formatDate(it, dateLocale)) },
             onCheckNow = onCheckNow,
             onPauseToggle = onPauseToggle,
+            onUnmute = onUnmute,
             onShareClick = onShare,
             onOverflowClick = onOverflow,
             onClick = onOpen,

@@ -176,6 +176,117 @@ class MigrationTest {
         migrated.close()
     }
 
+    /**
+     * Feature 13: 4 -> 5 adds exactly one nullable column (snoozedUntil) and
+     * preserves every existing row. The v4 database is produced by the real
+     * MIGRATION_3_4 from a hand-built v3 schema, so no v4 schema is duplicated
+     * by hand here. The final step validates against the v5 entities.
+     */
+    @Test
+    fun migrate4To5_addsSnoozedUntilNullableAndKeepsRows() {
+        val v5DbName = "migration-test-v4to5.db"
+        val db = helper.createDatabase(v5DbName, 3)
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS products (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                url TEXT NOT NULL,
+                shopDomain TEXT NOT NULL,
+                name TEXT NOT NULL,
+                imageUrl TEXT,
+                selectedPriceText TEXT NOT NULL,
+                selector TEXT NOT NULL,
+                xpath TEXT NOT NULL,
+                elementTextFallback TEXT NOT NULL,
+                currentPrice REAL,
+                currency TEXT NOT NULL DEFAULT '',
+                createdAt INTEGER NOT NULL,
+                lastCheckedAt INTEGER,
+                intervalMinutes INTEGER NOT NULL DEFAULT 15,
+                lastCheckStatus TEXT NOT NULL DEFAULT 'never',
+                consecutiveFailedChecks INTEGER NOT NULL DEFAULT 0,
+                reselectNotified INTEGER NOT NULL DEFAULT 0,
+                lastCheckedStatusMessage TEXT,
+                alertDropEnabled INTEGER NOT NULL DEFAULT 1,
+                alertRiseEnabled INTEGER NOT NULL DEFAULT 1,
+                alertTargetEnabled INTEGER NOT NULL DEFAULT 1,
+                targetPrice REAL,
+                targetNotified INTEGER NOT NULL DEFAULT 0,
+                thresholdPercent REAL NOT NULL DEFAULT 3.0,
+                thresholdAbsolute REAL NOT NULL DEFAULT 50.0
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS price_points (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                productId INTEGER NOT NULL,
+                price REAL NOT NULL,
+                currency TEXT NOT NULL,
+                priceText TEXT,
+                recordedAt INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'ok',
+                FOREIGN KEY(productId) REFERENCES products(id) ON DELETE CASCADE
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS check_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                productId INTEGER NOT NULL,
+                type TEXT NOT NULL,
+                recordedAt INTEGER NOT NULL,
+                FOREIGN KEY(productId) REFERENCES products(id) ON DELETE CASCADE
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            "INSERT INTO products (id, url, shopDomain, name, selectedPriceText, selector, xpath, " +
+                "elementTextFallback, currency, createdAt) VALUES " +
+                "(1, 'https://www.daraz.com.bd/p', 'Daraz', 'Phone', '৳100', '', '', '', '৳', 1000)",
+        )
+        db.execSQL(
+            "INSERT INTO price_points (id, productId, price, currency, recordedAt) " +
+                "VALUES (1, 1, 26990.0, '৳', 2000)",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_price_points_productId ON price_points(productId)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_check_events_productId ON check_events(productId)")
+        db.close()
+
+        // v3 -> v4 (no validation here: we only need a real v4 schema to test 4 -> 5).
+        val v4 = helper.runMigrationsAndValidate(v5DbName, 4, false, AppDatabase.MIGRATION_3_4)
+        v4.close()
+
+        val migrated = helper.runMigrationsAndValidate(v5DbName, 5, true, AppDatabase.MIGRATION_4_5)
+        assertEquals(5, migrated.version)
+
+        // snoozedUntil exists, is nullable, and has no default.
+        val columns = mutableMapOf<String, String?>()
+        migrated.query("PRAGMA table_info(products)").use { cursor ->
+            while (cursor.moveToNext()) {
+                columns[cursor.getString(1)] = if (cursor.isNull(4)) null else cursor.getString(4)
+            }
+        }
+        assertTrue(columns.containsKey("snoozedUntil"))
+        assertNull(columns["snoozedUntil"])
+
+        // Existing rows survived, snoozedUntil is NULL for the old product.
+        migrated.query("SELECT url, name, snoozedUntil FROM products WHERE id = 1").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("https://www.daraz.com.bd/p", cursor.getString(0))
+            assertEquals("Phone", cursor.getString(1))
+            assertTrue(cursor.isNull(2))
+        }
+        migrated.query("SELECT price, currency FROM price_points WHERE id = 1").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(26990.0, cursor.getDouble(0), 0.001)
+            assertEquals("৳", cursor.getString(1))
+        }
+        migrated.close()
+    }
+
     private fun assertNewColumns(db: SupportSQLiteDatabase) {
         val columns = mutableMapOf<String, String?>()
         db.query("PRAGMA table_info(products)").use { cursor ->

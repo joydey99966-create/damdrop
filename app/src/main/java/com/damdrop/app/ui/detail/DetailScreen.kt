@@ -504,6 +504,17 @@ fun DetailScreen(
                 }
             }
 
+            // ---- snooze alerts (feature 13) ----
+            item {
+                if (product != null) {
+                    Spacer(Modifier.height(20.dp))
+                    SnoozeSection(
+                        snoozedUntil = product.snoozedUntil,
+                        onSet = { days -> viewModel.setSnooze(product.id, days) },
+                    )
+                }
+            }
+
             // ---- history list (price points + status rows) ----
             item {
                 Spacer(Modifier.height(20.dp))
@@ -515,6 +526,74 @@ fun DetailScreen(
                 when (item) {
                     is HistoryItem.Price -> HistoryPriceRow(item.point, item.changePct, product?.currency.orEmpty())
                     is HistoryItem.Status -> HistoryStatusRow(item.event)
+                }
+            }
+        }
+    }
+}
+
+// ---------------- snooze alerts (feature 13) ----------------
+
+/**
+ * Mute this product's price alerts for 7 / 30 days, or turn them back on.
+ * Checks/history/chart keep running - only notifications are suppressed.
+ * The date line uses the device locale, so Bangla mode shows Bengali digits.
+ */
+@Composable
+private fun SnoozeSection(
+    snoozedUntil: Long?,
+    onSet: (Int?) -> Unit,
+) {
+    // Use the Activity's configured locale, not Locale.getDefault(): the
+    // in-app language toggle changes resources via createConfigurationContext.
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    val remaining = snoozedUntil?.minus(System.currentTimeMillis())
+    // The exact start day is not stored, so infer the visible selection from
+    // the remaining time. This only drives highlight, never the stored value.
+    val activeDays = when {
+        remaining == null || remaining <= 0L -> null
+        remaining <= 7L * DAY_MS -> 7
+        else -> 30
+    }
+    val active = activeDays != null
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            SectionHeader(title = stringResource(R.string.v4_snooze_alerts_title))
+            if (active) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.v4_snoozed_until, DateUtils.formatDate(snoozedUntil!!, locale)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    stringResource(R.string.v4_snooze_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = activeDays == 7,
+                    onClick = { onSet(7) },
+                    label = { Text(stringResource(R.string.v4_snooze_7d)) },
+                )
+                FilterChip(
+                    selected = activeDays == 30,
+                    onClick = { onSet(30) },
+                    label = { Text(stringResource(R.string.v4_snooze_30d)) },
+                )
+                FilterChip(
+                    selected = !active,
+                    onClick = { onSet(null) },
+                    label = { Text(stringResource(R.string.v4_snooze_off)) },
+                )
+            }
+            if (active) {
+                TextButton(onClick = { onSet(null) }) {
+                    Text(stringResource(R.string.v4_unmute))
                 }
             }
         }

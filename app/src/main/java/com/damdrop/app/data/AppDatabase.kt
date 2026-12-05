@@ -12,7 +12,7 @@ import com.damdrop.app.Constants
 
 @Database(
     entities = [Product::class, PricePoint::class, CheckEvent::class, SaleEvent::class, Coupon::class, BlockedCouponCode::class, Offer::class],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -219,13 +219,19 @@ abstract class AppDatabase : RoomDatabase() {
         }
     }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE products ADD COLUMN snoozedUntil INTEGER")
+            }
+        }
+
     fun getInstance(context: Context): AppDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "damdrop.db",
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build().also { INSTANCE = it }
             }
     }
 }

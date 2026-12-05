@@ -207,4 +207,13 @@
     <string name="v4_shop_clear_filter">ফিল্টার বাদ দাও</string>
     <string name="v4_shop_empty_subtitle">এই দোকানে কোনো পণ্য মেলেনি — খোঁজা বা দোকানের ফিল্টার বাদ দাও।</string>
 
+    <!-- Feature 13: per-product snooze -->
+    <string name="v4_snooze_alerts_title">অ্যালার্ট স্থগিত করো</string>
+    <string name="v4_snooze_7d">৭ দিন</string>
+    <string name="v4_snooze_30d">৩০ দিন</string>
+    <string name="v4_snooze_off">বন্ধ</string>
+    <string name="v4_snoozed_until">%1$s পর্যন্ত অ্যালার্ট বন্ধ</string>
+    <string name="v4_snooze_hint">চেক, ইতিহাস আর গ্রাফ চলবে — শুধু অ্যালার্ট থামবে।</string>
+    <string name="v4_unmute">আবার চালু করো</string>
+
 </resources>

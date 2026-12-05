@@ -23,4 +23,9 @@ class MigrationDefinitionTest {
         assertEquals(3, AppDatabase.MIGRATION_3_4.startVersion)
         assertEquals(4, AppDatabase.MIGRATION_3_4.endVersion)
     }
+
+    @Test fun `MIGRATION_4_5 runs from version 4 to version 5`() {
+        assertEquals(4, AppDatabase.MIGRATION_4_5.startVersion)
+        assertEquals(5, AppDatabase.MIGRATION_4_5.endVersion)
+    }
 }

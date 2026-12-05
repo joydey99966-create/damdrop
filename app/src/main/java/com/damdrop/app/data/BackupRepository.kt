@@ -210,6 +210,8 @@ object BackupRepository {
         dealScore = o.opt("dealScore")?.let { o.optInt("dealScore") },
         dealBand = o.optString("dealBand").takeIf { it.isNotEmpty() },
         dealComputedAt = if (o.isNull("dealComputedAt")) null else o.optLong("dealComputedAt"),
+        // Feature 13: missing key (old backup) imports as not-snoozed.
+        snoozedUntil = if (o.isNull("snoozedUntil")) null else o.optLong("snoozedUntil"),
         )
     }
 
@@ -347,6 +349,7 @@ object BackupRepository {
         put("dealScore", p.dealScore)
         put("dealBand", p.dealBand)
         put("dealComputedAt", p.dealComputedAt)
+        put("snoozedUntil", p.snoozedUntil)
     }
 
     internal fun pointJson(p: PricePoint) = JSONObject().apply {

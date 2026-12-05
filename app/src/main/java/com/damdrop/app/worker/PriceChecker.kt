@@ -18,6 +18,7 @@ import com.damdrop.app.data.FakeDiscountDetector
 import com.damdrop.app.data.PricePoint
 import com.damdrop.app.data.PriceParser
 import com.damdrop.app.data.Product
+import com.damdrop.app.util.SnoozeUtils
 import com.damdrop.app.web.READ_PRICE_FN_JS
 import com.damdrop.app.web.readPriceCall
 import kotlinx.coroutines.Dispatchers
@@ -222,8 +223,13 @@ object PriceChecker {
     val points = db.pricePointDao().getForProduct(product.id)
     val fake = FakeDiscountDetector.detect(points, newPrice, product.originalShownPrice)
     val deal = DealScoreCalculator.calculate(points, newPrice, fake.verdict, now)
+        // Feature 13: re-read the CURRENT row before writing back and before
+        // deciding delivery. A snooze saved while this check was in flight
+        // must survive the write and mute THIS check's notification.
+        val fresh = db.productDao().getById(product.id) ?: product
         db.productDao().update(
             product.copy(
+                snoozedUntil = fresh.snoozedUntil,
                 currentPrice = newPrice,
                 currency = currency,
                 lastCheckedAt = now,
@@ -261,7 +267,13 @@ object PriceChecker {
             AlertDecision.TARGET_REACHED -> AlertEvent(AlertType.TARGET, prevPrice, newPrice, currency, targetPrice = target)
             else -> null
         }
-        if (event != null) Notifications.notifyAlert(appContext, product, event)
+        // Feature 13: price alerts are muted while snoozed. Evaluate against
+        // the fresh row (a snooze saved mid-check applies to this check).
+        // Tracker-health notices (reselect, check-failed) still post - they
+        // are about the tracker working, not about the price.
+        if (event != null && SnoozeUtils.allowPriceAlert(fresh, System.currentTimeMillis())) {
+            Notifications.notifyAlert(appContext, product, event)
+        }
     }
 
     // ---------------- out of stock ----------------
@@ -269,14 +281,18 @@ object PriceChecker {
     private suspend fun handleOutOfStock(appContext: Context, db: AppDatabase, product: Product, now: Long) {
         val wasOutOfStock = product.lastCheckStatus == Constants.STATUS_OUT_OF_STOCK
         db.checkEventDao().insert(CheckEvent(productId = product.id, type = Constants.STATUS_OUT_OF_STOCK, recordedAt = now))
+        // Feature 13: preserve a snooze saved mid-check, and mute the
+        // OUT_OF_STOCK price alert while snoozed (state is still recorded).
+        val fresh = db.productDao().getById(product.id) ?: product
         db.productDao().update(
             product.copy(
+                snoozedUntil = fresh.snoozedUntil,
                 lastCheckedAt = now,
                 lastCheckStatus = Constants.STATUS_OUT_OF_STOCK,
                 // not a "failed read"; don't count toward re-select; don't insert price 0
             )
         )
-        if (!wasOutOfStock) {
+        if (!wasOutOfStock && SnoozeUtils.allowPriceAlert(fresh, System.currentTimeMillis())) {
             Notifications.ensureChannel(appContext)
             Notifications.notifyOutOfStock(appContext, product)
         }
@@ -299,7 +315,8 @@ object PriceChecker {
                 lastCheckedStatusMessage = "failed",
             )
         )
-        if (shouldNotify) {
+        // Tracker-health notice: a snooze never mutes "re-select your price".
+        if (shouldNotify && SnoozeUtils.allowTrackerNotice(product, now)) {
             Notifications.ensureChannel(appContext)
             Notifications.notifyReselectNeeded(appContext, product)
         }

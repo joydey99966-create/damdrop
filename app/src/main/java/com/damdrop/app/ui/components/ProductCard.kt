@@ -28,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -121,8 +122,11 @@ fun ProductCard(
     lastCheckedText: String? = null,
     nextCheckText: String? = null,
     paused: Boolean = false,
+    /** Feature 13: caller-formatted "Snoozed until <date>" line, null when not snoozed. */
+    snoozeLine: String? = null,
     onCheckNow: (() -> Unit)? = null,
     onPauseToggle: ((Boolean) -> Unit)? = null,
+    onUnmute: (() -> Unit)? = null,
     onShareClick: (() -> Unit)? = null,
     onOverflowClick: (() -> Unit)? = null,
     onClick: () -> Unit = {},
@@ -315,6 +319,26 @@ fun ProductCard(
                     // colours in composables.
                     color = semantic.coralText,
                 )
+            }
+
+            // Feature 13: mute indicator + one-tap unmute. Snooze only
+            // affects notifications - checks/history keep running.
+            if (snoozeLine != null) {
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = snoozeLine,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = semantic.coralText,
+                    )
+                    if (onUnmute != null) {
+                        Spacer(Modifier.width(8.dp))
+                        TextButton(onClick = onUnmute) {
+                            Text(stringResource(R.string.v4_unmute))
+                        }
+                    }
+                }
             }
 
             Row(

@@ -210,4 +210,13 @@
     <string name="v4_shop_clear_filter">Clear filter</string>
     <string name="v4_shop_empty_subtitle">No products match in this shop — clear the search or the shop filter.</string>
 
+    <!-- Feature 13: per-product snooze -->
+    <string name="v4_snooze_alerts_title">Snooze alerts</string>
+    <string name="v4_snooze_7d">7 days</string>
+    <string name="v4_snooze_30d">30 days</string>
+    <string name="v4_snooze_off">Off</string>
+    <string name="v4_snoozed_until">Snoozed until %1$s</string>
+    <string name="v4_snooze_hint">Checks, history and the chart keep running — only alerts are muted.</string>
+    <string name="v4_unmute">Unmute</string>
+
 </resources>

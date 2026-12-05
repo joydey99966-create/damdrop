@@ -273,6 +273,14 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { repository.updateProduct(product.copy(isBuyList = buyList)) }
     }
 
+    /** Feature 13: one-tap unmute from the Home card (snooze Off). */
+    fun clearSnooze(productId: Long) {
+        viewModelScope.launch {
+            val product = repository.getProduct(productId) ?: return@launch
+            repository.updateProduct(product.copy(snoozedUntil = null))
+        }
+    }
+
     /**
      * One-shot "check now" outcomes, surfaced to HomeScreen as a snackbar
      * (audit F2). Emits string-resource ids; the screen resolves them.
