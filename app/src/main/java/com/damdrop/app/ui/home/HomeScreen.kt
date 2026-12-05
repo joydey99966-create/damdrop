@@ -3,6 +3,7 @@ import com.damdrop.app.ui.theme.damDropSemantic
 
 import android.app.Activity
 import android.content.Context
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
@@ -245,7 +247,18 @@ fun HomeScreen(
                     }
                 }
 
-                // (Category chips removed: navigation is now the persistent bottom bar.)
+                // ---- shop filter chips (feature 12) ----
+                // Visible only when products exist. These filter the list; they
+                // never navigate (navigation is the persistent bottom bar).
+                if (state.shopChips.isNotEmpty()) {
+                    item {
+                        ShopFilterChips(
+                            chips = state.shopChips,
+                            selectedKey = state.selectedShop,
+                            onChipClick = viewModel::onShopChipClick,
+                        )
+                    }
+                }
 
                 // ---- buy-list summary card (hidden when empty) ----
                 if (state.buyListTotals.isNotEmpty()) {
@@ -282,6 +295,15 @@ fun HomeScreen(
                             )
                             state.query.isNotBlank() -> EmptyState(
                                 message = stringResource(R.string.no_search_results),
+                                subtitle = if (state.selectedShop != null) {
+                                    stringResource(R.string.v4_shop_empty_subtitle)
+                                } else null,
+                                actionLabel = if (state.selectedShop != null) {
+                                    stringResource(R.string.v4_shop_clear_filter)
+                                } else null,
+                                onActionClick = if (state.selectedShop != null) {
+                                    { viewModel.onShopChipClick(null) }
+                                } else null,
                             )
                             else -> EmptyState(
                                 message = stringResource(R.string.empty_title),
@@ -467,6 +489,46 @@ private fun HeroCard(
 
 private fun formatCount(n: Int): String =
     NumberFormat.getNumberInstance(Locale.getDefault()).format(n)
+
+/**
+ * Feature 12: horizontally scrollable shop filter row. All is first; each
+ * shop chip shows its count under the current search text. Tapping the
+ * selected chip (or All) clears the filter — nothing navigates here.
+ */
+@Composable
+private fun ShopFilterChips(
+    chips: List<com.damdrop.app.data.ShopChip>,
+    selectedKey: String?,
+    onChipClick: (String?) -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilterChip(
+            selected = selectedKey == null,
+            onClick = { onChipClick(null) },
+            label = { Text(stringResource(R.string.v4_shop_all)) },
+        )
+        chips.forEach { chip ->
+            val label = when {
+                chip.key.contains("daraz") -> stringResource(R.string.v4_shop_daraz)
+                chip.key.contains("startech") || chip.key.contains("star tech") ->
+                    stringResource(R.string.v4_shop_startech)
+                chip.key.contains("dazzle") -> stringResource(R.string.v4_shop_dazzle)
+                else -> chip.label
+            }
+            FilterChip(
+                selected = selectedKey == chip.key,
+                onClick = { onChipClick(chip.key) },
+                label = { Text("$label (${formatCount(chip.count)})") },
+            )
+        }
+    }
+}
 
 @Composable
 private fun TabChips(

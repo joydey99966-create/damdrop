@@ -16,6 +16,8 @@ import com.damdrop.app.data.PricePoint
 import com.damdrop.app.data.Product
 import com.damdrop.app.data.ProductDrop
 import com.damdrop.app.data.ProductRepository
+import com.damdrop.app.data.ShopChip
+import com.damdrop.app.data.ShopFilter
 import com.damdrop.app.data.StatsCalculator
 import com.damdrop.app.data.UrlNormalizer
 import com.damdrop.app.ui.share.DealCardData
@@ -76,6 +78,10 @@ data class HomeUiState(
     val buyListTotals: Map<String, BuyListTotal> = emptyMap(),
     /** Clipboard URL offered in the banner, null when nothing to offer. */
     val clipboardUrl: String? = null,
+    /** Feature 12: shop chips from the live list (counts under current search). */
+    val shopChips: List<ShopChip> = emptyList(),
+    /** Feature 12: selected shop key, or null for All. Session-only. */
+    val selectedShop: String? = null,
 )
 
 /**
@@ -104,6 +110,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val _checkingAll = MutableStateFlow(false)
     private val _checkingIds = MutableStateFlow<Set<Long>>(emptySet())
     private val _clipboardUrl = MutableStateFlow<String?>(null)
+    private val _shopFilter = MutableStateFlow<String?>(null)
 
     val state: StateFlow<HomeUiState> =
         combine(
@@ -115,6 +122,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             _checkingAll,
             _checkingIds,
             _clipboardUrl,
+            _shopFilter,
         ) { args ->
     val products = args[0] as List<Product>
     val points = args[1] as List<PricePoint>
@@ -124,6 +132,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val checkingAll = args[5] as Boolean
     val checkingIds = args[6] as Set<Long>
     val clipboardUrl = args[7] as String?
+    val shopFilter = args[8] as String?
             val byProduct = points.groupBy { it.productId }
             val now = System.currentTimeMillis()
             val stats = StatsCalculator.compute(
@@ -151,14 +160,24 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     allRows.filter { it.product.id in dropIds && it.product.status == Constants.STATUS_TRACKING }
                 }
             }
-            val filtered = if (query.isBlank()) {
-                tabbed
-            } else {
-                tabbed.filter {
-                    it.product.name.contains(query, ignoreCase = true) ||
-                        it.product.shopDomain.contains(query, ignoreCase = true)
-                }
+            // Feature 12: search first (chips show counts under the current
+            // search text), then shop filter, then the unchanged sort order.
+            val searched = tabbed.filter {
+                ShopFilter.matchesQuery(it.product.name, it.product.shopDomain, query)
             }
+            // Reset to All only when the selected shop's LAST product is gone.
+            // The full product list is used, so a search that hides a shop does
+            // not clear the filter.
+            val allShopKeys = products.map { ShopFilter.key(it.shopDomain) }
+            val selectedShop = ShopFilter.resolveSelected(shopFilter, allShopKeys)
+            if (selectedShop != shopFilter) _shopFilter.value = selectedShop
+
+            val chipPairs = searched.map { row ->
+                val domain = row.product.shopDomain
+                ShopFilter.key(domain) to ShopFilter.labelFor(domain)
+            }
+            val shopChips = ShopFilter.chipsFrom(chipPairs)
+            val filtered = ShopFilter.select(searched, { it.product.shopDomain }, selectedShop)
             val sorted = when (sort) {
                 SortOrder.BIGGEST_DROP -> filtered.sortedByDescending {
                     it.changeSinceLastCheckPct ?: Double.NEGATIVE_INFINITY
@@ -184,6 +203,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 biggestDropToday = dropsToday,
                 buyListTotals = buyTotals,
                 clipboardUrl = clipboardUrl,
+                shopChips = shopChips,
+                selectedShop = selectedShop,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -227,6 +248,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onQueryChange(q: String) = _query.update { q }
     fun onSortChange(s: SortOrder) = _sort.update { s }
+
+    /** Feature 12: tapping All or the already-selected shop clears the filter. */
+    fun onShopChipClick(shopKey: String?) = _shopFilter.update { current ->
+        if (shopKey == null || current == shopKey) null else shopKey
+    }
     fun onTabChange(t: HomeTab) = _tab.update { t }
 
     fun deleteProduct(product: Product) {

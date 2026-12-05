@@ -242,9 +242,8 @@ fun ProductCard(
                 dealScoreBadgeText != null
             ) {
                 Spacer(Modifier.height(8.dp))
-                FlowRow(
+                Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     if (dropBadgeText != null) {
                         DamDropBadge(

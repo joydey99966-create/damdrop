@@ -202,4 +202,12 @@
     <string name="v4_scan_startech">Star Tech</string>
     <string name="v4_scan_dazzle">Dazzle</string>
 
+    <!-- Feature 12: shop filter chips on Home -->
+    <string name="v4_shop_all">All</string>
+    <string name="v4_shop_daraz">Daraz</string>
+    <string name="v4_shop_startech">Star Tech</string>
+    <string name="v4_shop_dazzle">Dazzle</string>
+    <string name="v4_shop_clear_filter">Clear filter</string>
+    <string name="v4_shop_empty_subtitle">No products match in this shop — clear the search or the shop filter.</string>
+
 </resources>

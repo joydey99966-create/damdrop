@@ -199,4 +199,12 @@
     <string name="v4_scan_startech">স্টার টেক</string>
     <string name="v4_scan_dazzle">ড্যাজেল</string>
 
+    <!-- Feature 12: shop filter chips on Home -->
+    <string name="v4_shop_all">সব</string>
+    <string name="v4_shop_daraz">দারাজ</string>
+    <string name="v4_shop_startech">স্টার টেক</string>
+    <string name="v4_shop_dazzle">ড্যাজেল</string>
+    <string name="v4_shop_clear_filter">ফিল্টার বাদ দাও</string>
+    <string name="v4_shop_empty_subtitle">এই দোকানে কোনো পণ্য মেলেনি — খোঁজা বা দোকানের ফিল্টার বাদ দাও।</string>
+
 </resources>
