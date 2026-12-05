@@ -216,4 +216,8 @@
     <string name="v4_snooze_hint">চেক, ইতিহাস আর গ্রাফ চলবে — শুধু অ্যালার্ট থামবে।</string>
     <string name="v4_unmute">আবার চালু করো</string>
 
+    <!-- Feature 15: share the 90-day chart as an image -->
+    <string name="v4_share_chart">চার্ট শেয়ার করো</string>
+    <string name="v4_share_chart_text">%1$s এখন %2$s — DamDrop দিয়ে দাম ট্র্যাক করছি।</string>
+
 </resources>

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -70,6 +72,7 @@ import com.damdrop.app.data.Product
 import com.damdrop.app.ui.components.DamDropBadge
 import com.damdrop.app.ui.components.DamDropTopBar
 import com.damdrop.app.ui.components.SectionHeader
+import com.damdrop.app.ui.share.ChartImageSpec
 import com.damdrop.app.util.DateUtils
 import com.damdrop.app.util.MoneyFormatter
 import kotlinx.coroutines.launch
@@ -120,7 +123,10 @@ fun DetailScreen(
     val snackbarHost = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var rangeDays by remember { mutableStateOf(RANGE_90D) }
-    val bangla = Locale.getDefault().language == "bn"
+    var chartSharing by remember { mutableStateOf(false) }
+    // The in-app language toggle changes the Activity config, not Locale.getDefault().
+    val currentLocale = LocalContext.current.resources.configuration.locales[0]
+    val bangla = currentLocale.language == "bn"
 
     LaunchedEffect(productId) { viewModel.loadCoupons(productId) }
 
@@ -374,7 +380,39 @@ fun DetailScreen(
             // ---- chart / range / thin-data note ----
             item {
                 Spacer(Modifier.height(20.dp))
-                Text(stringResource(R.string.chart_title), style = MaterialTheme.typography.titleMedium)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.chart_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    // Feature 15: the shared image is ALWAYS the 90-day chart,
+                    // independent of the range selected above. No chart with
+                    // fewer than 2 points in that window.
+                    val last90 = state.history.filter {
+                        it.recordedAt >= System.currentTimeMillis() - ChartImageSpec.WINDOW_DAYS * ChartImageSpec.DAY_MS
+                    }
+                    if (product != null && last90.size >= 2) {
+                        OutlinedButton(
+                            onClick = {
+                                chartSharing = true
+                                viewModel.shareChart(context, product.id, bangla) { ok ->
+                                    chartSharing = false
+                                    if (!ok) showMessage(context.getString(R.string.v4_share_failed))
+                                }
+                            },
+                            enabled = !chartSharing,
+                        ) {
+                            if (chartSharing) {
+                                CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                                Spacer(Modifier.width(6.dp))
+                            }
+                            Icon(Icons.Filled.Share, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.v4_share_chart))
+                        }
+                    }
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     RangeChip(rangeDays, RANGE_7D, stringResource(R.string.v4_chart_range_7d)) { rangeDays = it }
                     RangeChip(rangeDays, RANGE_30D, stringResource(R.string.chart_range_30d)) { rangeDays = it }

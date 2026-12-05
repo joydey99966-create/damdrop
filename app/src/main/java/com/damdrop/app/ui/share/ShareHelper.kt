@@ -42,8 +42,19 @@ object ShareHelper {
         data: DealCardData,
         fileName: String,
         shareText: String,
+    ): Uri? = shareBitmap(context, DealCardRenderer.render(data), fileName, shareText)
+
+    /**
+     * Share any already-rendered PNG (feature 02 deal card, feature 15 chart).
+     * Same single path: cache dir + FileProvider + Sharesheet, no storage
+     * permission and no second sharing implementation.
+     */
+    fun shareBitmap(
+        context: Context,
+        bitmap: Bitmap,
+        fileName: String,
+        shareText: String,
     ): Uri? {
-        val bitmap = DealCardRenderer.render(data)
         val file = writePng(context, bitmap, fileName) ?: run {
             bitmap.recycle()
             return null

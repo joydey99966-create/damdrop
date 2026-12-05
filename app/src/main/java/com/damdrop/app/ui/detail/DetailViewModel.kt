@@ -24,6 +24,10 @@ import com.damdrop.app.data.Product
 import com.damdrop.app.data.ProductRepository
 import com.damdrop.app.ui.share.DealCardData
 import java.time.LocalDate
+import com.damdrop.app.ui.share.ChartImageData
+import com.damdrop.app.ui.share.ChartImagePoint
+import com.damdrop.app.ui.share.ChartImageRenderer
+import com.damdrop.app.ui.share.ChartImageSpec
 import com.damdrop.app.ui.share.DealCardPoint
 import com.damdrop.app.ui.share.ShareHelper
 import com.damdrop.app.util.SnoozeUtils
@@ -380,6 +384,44 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
             val fileName = "deal-${product.id}-${System.currentTimeMillis()}"
             val shareText = "${product.name} — ${product.shopDomain}"
             onResult(ShareHelper.shareDealCard(context, data, fileName, shareText) != null)
+        }
+    }
+
+    /**
+     * Feature 15: share the 90-day chart, always 90 days regardless of the
+     * range selected on screen. Same cache + FileProvider + Sharesheet path
+     * as the deal card. Fewer than 2 points -> no image, no sheet.
+     */
+    fun shareChart(context: Context, productId: Long, bangla: Boolean, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val product = repository.getProduct(productId)
+            val current = product?.currentPrice
+            if (product == null || current == null) {
+                onResult(false)
+                return@launch
+            }
+            val now = System.currentTimeMillis()
+            val points = repository.getPoints(productId).map {
+                ChartImagePoint(it.recordedAt, it.price)
+            }
+            val last90 = ChartImageSpec.selectPoints(points, now)
+            if (!ChartImageSpec.canRender(points, now)) {
+                onResult(false)
+                return@launch
+            }
+            val data = ChartImageData(
+                productName = product.name,
+                shop = product.shopDomain,
+                currency = product.currency,
+                currentPrice = current,
+                points = last90,
+                bangla = bangla,
+            )
+            val bitmap = ChartImageRenderer.render(data, now)
+            val priceText = ChartImageSpec.money(current, product.currency, bangla)
+            val shareText = context.getString(R.string.v4_share_chart_text, product.name, priceText)
+            val fileName = "chart-${product.id}-$now"
+            onResult(ShareHelper.shareBitmap(context, bitmap, fileName, shareText) != null)
         }
     }
 
