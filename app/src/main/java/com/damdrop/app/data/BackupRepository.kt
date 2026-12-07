@@ -5,7 +5,10 @@ import android.net.Uri
 import com.damdrop.app.Constants
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 enum class ImportMode { REPLACE, MERGE }
 
@@ -72,6 +75,29 @@ object BackupRepository {
             ).joinToString(",")
         }
         return "$bom$header$nl$rows$nl"
+    }
+
+    /**
+     * Feature 22: Export one product's full price history as CSV.
+     * Three columns: recordedAt,price,currency. Points sorted ascending by recordedAt.
+     * Timestamps are ISO-8601 UTC (e.g. 2026-12-04T10:30:00Z). Prices are raw numbers.
+     */
+    suspend fun exportPriceHistoryCsv(context: Context, productId: Long): String {
+        val db = AppDatabase.getInstance(context)
+        val points = db.pricePointDao().getForProduct(productId)
+            .sortedBy { it.recordedAt }
+        val nl = "\n"
+        val header = "recordedAt,price,currency"
+        val rows = points.joinToString(nl) { p ->
+            val instant = Instant.ofEpochMilli(p.recordedAt).atZone(ZoneOffset.UTC)
+            val ts = instant.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+            listOf(
+                ts,
+                p.price.toString(),
+                p.currency,
+            ).joinToString(",")
+        }
+        return "$header$nl$rows$nl"
     }
 
     private fun csvCell(value: String): String {

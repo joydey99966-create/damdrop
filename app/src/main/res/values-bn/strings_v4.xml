@@ -226,4 +226,8 @@
     <string name="v4_yearly_share">শেয়ার করো</string>
     <string name="v4_yearly_share_text">এই বছর DamDrop দিয়ে %1$s বাঁচালাম।</string>
 
+    <!-- Feature 22: price-history CSV export -->
+    <string name="v4_export_price_history">দামের ইতিহাস রপ্তানি (CSV)</string>
+    <string name="v4_share_price_history_text">%1$s-এর দামের ইতিহাস</string>
+
 </resources>

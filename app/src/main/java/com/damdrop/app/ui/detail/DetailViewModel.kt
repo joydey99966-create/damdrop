@@ -2,6 +2,7 @@ package com.damdrop.app.ui.detail
 import kotlinx.coroutines.flow.asSharedFlow
 import com.damdrop.app.data.AlertType
 import com.damdrop.app.data.AlertEvent
+import com.damdrop.app.data.BackupRepository
 
 import android.app.Application
 import android.content.Context
@@ -425,11 +426,53 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Feature 22: Share the product's full price history as CSV.
+     * Always exports the full history (not just the selected chart range).
+     * Fewer than 1 price point -> no file, no sheet.
+     */
+    fun sharePriceHistoryCsv(context: Context, productId: Long, bangla: Boolean, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val product = repository.getProduct(productId)
+            val current = product?.currentPrice
+            if (product == null || current == null) {
+                onResult(false)
+                return@launch
+            }
+            val points = repository.getPoints(productId)
+            if (points.isEmpty()) {
+                onResult(false)
+                return@launch
+            }
+            val csv = BackupRepository.exportPriceHistoryCsv(context, productId)
+            val priceText = formatAmount(current)
+            val shareText = context.getString(R.string.v4_share_price_history_text, product.name, priceText)
+            val fileName = sanitizeFileName("${product.name}-price-history.csv")
+            onResult(ShareHelper.shareCsv(context, csv, fileName, shareText) != null)
+        }
+    }
+
     fun delete(productId: Long, onDeleted: () -> Unit) {
         viewModelScope.launch {
             val p = repository.getProduct(productId)
             if (p != null) repository.deleteProduct(p)
             onDeleted()
         }
+    }
+
+    /** Format a price as a raw number (no currency symbol, no thousands separators). */
+    private fun formatAmount(amount: Double): String {
+        val rounded = Math.round(amount * 100.0) / 100.0
+        return if (rounded == Math.floor(rounded) && !rounded.isInfinite()) {
+            rounded.toLong().toString()
+        } else {
+            rounded.toString()
+        }
+    }
+
+    /** Sanitize a product name for use in a filename: replace illegal chars with '-'. */
+    private fun sanitizeFileName(name: String): String {
+        val safe = name.replace(Regex("[/\\:*?\"<>|\u0000-\u001f]"), "-")
+        return if (safe.isBlank()) "product-price-history.csv" else safe
     }
 }

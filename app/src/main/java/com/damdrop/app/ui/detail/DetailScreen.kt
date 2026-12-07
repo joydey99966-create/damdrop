@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -124,6 +125,7 @@ fun DetailScreen(
     val scope = rememberCoroutineScope()
     var rangeDays by remember { mutableStateOf(RANGE_90D) }
     var chartSharing by remember { mutableStateOf(false) }
+    var csvSharing by remember { mutableStateOf(false) }
     // The in-app language toggle changes the Activity config, not Locale.getDefault().
     val currentLocale = LocalContext.current.resources.configuration.locales[0]
     val bangla = currentLocale.language == "bn"
@@ -410,6 +412,26 @@ fun DetailScreen(
                             Icon(Icons.Filled.Share, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.v4_share_chart))
+                        }
+                        // Feature 22: export price history as CSV. Visible whenever the
+                        // product has at least 1 price point; always exports the full
+                        // history regardless of the selected chart range.
+                        if (state.history.isNotEmpty()) {
+                            OutlinedButton(
+                                onClick = {
+                                    csvSharing = true
+                                    viewModel.sharePriceHistoryCsv(context, product.id, bangla) { ok ->
+                                        csvSharing = false
+                                        if (!ok) showMessage(context.getString(R.string.v4_share_failed))
+                                    }
+                                },
+                                enabled = !csvSharing,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(Icons.Filled.FileDownload, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.v4_export_price_history))
+                            }
                         }
                     }
                 }

@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.charset.StandardCharsets
 
 /**
  * Share helper (feature 02).
@@ -83,6 +84,48 @@ object ShareHelper {
             val file = File(dir, "$safeName.png")
             FileOutputStream(file).use { out ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+            file
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Feature 22: Share a CSV file (price-history export). Same single path:
+     * cache dir + FileProvider + Sharesheet, no storage permission.
+     * The file is deleted after sharing, like the deal-card PNG.
+     */
+    fun shareCsv(
+        context: Context,
+        csvText: String,
+        fileName: String,
+        shareText: String,
+    ): Uri? {
+        val file = writeCsv(context, csvText, fileName) ?: return null
+        val uri = FileProvider.getUriForFile(context, AUTHORITY, file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/csv"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_TEXT, shareText)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(
+            Intent.createChooser(intent, null).apply {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            },
+        )
+        return uri
+    }
+
+    /** Write CSV text into cache/shared/ and return the file. */
+    fun writeCsv(context: Context, csvText: String, fileName: String): File? {
+        return try {
+            val dir = File(context.cacheDir, SHARED_DIR).apply { mkdirs() }
+            val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val file = File(dir, "$safeName.csv")
+            FileOutputStream(file).use { out ->
+                out.write(csvText.toByteArray(StandardCharsets.UTF_8))
             }
             file
         } catch (e: Exception) {
