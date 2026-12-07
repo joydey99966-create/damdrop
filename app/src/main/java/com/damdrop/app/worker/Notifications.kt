@@ -110,6 +110,7 @@ object Notifications {
                 MoneyFormatter.format(newPrice, product.currency),
                 MoneyFormatter.formatPercent(percent, Locale.getDefault()),
             ),
+            checkNowProductId = product.id,
         )
     }
 
@@ -134,6 +135,7 @@ object Notifications {
                 MoneyFormatter.format(newPrice, product.currency),
                 MoneyFormatter.formatPercent(percent, Locale.getDefault()),
             ),
+            checkNowProductId = product.id,
         )
     }
 
@@ -156,6 +158,7 @@ object Notifications {
                 MoneyFormatter.format(newPrice, product.currency),
                 MoneyFormatter.format(targetPrice, product.currency),
             ),
+            checkNowProductId = product.id,
         )
     }
 
@@ -252,6 +255,7 @@ object Notifications {
         product: Product?,
         title: String,
         text: String,
+        checkNowProductId: Long? = null,
     ) {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -269,6 +273,21 @@ object Notifications {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)
             .setContentIntent(pending)
+        if (checkNowProductId != null) {
+            // Feature 19: background action — a BroadcastReceiver, never an
+            // Activity intent, so the shade action does not open the UI.
+            val actionPending = PendingIntent.getBroadcast(
+                context,
+                CheckNowIntent.requestCode(checkNowProductId),
+                CheckNowIntent.build(context, checkNowProductId),
+                flags,
+            )
+            builder.addAction(
+                R.drawable.ic_notification,
+                context.getString(R.string.notif_check_now),
+                actionPending,
+            )
+        }
         if (product != null) builder.setGroup("product_${product.id}")
         NotificationManagerCompat.from(context).notify(id, builder.build())
     }

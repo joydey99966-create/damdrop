@@ -145,6 +145,8 @@
     <string name="notif_channel_reminders_desc">আপনার সেট করা পণ্যের রিমাইন্ডার</string>
     <string name="notif_channel_sales_name">সেল ও সাপ্তাহিক সারাংশ</string>
     <string name="notif_channel_sales_desc">সেলের রিমাইন্ডার ও সপ্তাহের সবচেয়ে বড় দাম কমার সারাংশ</string>
+    <!-- Feature 19: price-alert notification action -->
+    <string name="notif_check_now">এখনই চেক করো</string>
     <string name="notif_check_failed_title">দাম যাচাই করা যায়নি</string>
     <string name="notif_check_failed_body">%1$s লোড করা যায়নি। আমরা পরে আবার চেষ্টা করব।</string>
     <string name="notif_out_of_stock_body">%1$s এখন স্টকে নেই। আমরা যাচাই চালিয়ে যাব।</string>

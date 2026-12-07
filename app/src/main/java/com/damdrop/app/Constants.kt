@@ -47,6 +47,10 @@ object Constants {
     // ---- intent extras ----
     const val EXTRA_PRODUCT_ID = "com.damdrop.app.EXTRA_PRODUCT_ID"
 
+    // ---- notification actions ----
+    /** "Check now" action on price-alert notifications (feature 19). */
+    const val ACTION_CHECK_NOW = "com.damdrop.app.ACTION_CHECK_NOW"
+
     // ---- navigation ----
     const val RESELECT_PRODUCT_ID_ARG = "reselectProductId"
     const val EXTRA_OPEN_ADD = "com.damdrop.app.EXTRA_OPEN_ADD"

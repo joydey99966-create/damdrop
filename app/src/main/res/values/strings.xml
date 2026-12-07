@@ -145,6 +145,8 @@
     <string name="notif_channel_reminders_desc">Product reminders you set</string>
     <string name="notif_channel_sales_name">Sales and weekly digest</string>
     <string name="notif_channel_sales_desc">Sale reminders and your weekly biggest-drop digest</string>
+    <!-- Feature 19: price-alert notification action -->
+    <string name="notif_check_now">Check now</string>
     <string name="notif_check_failed_title">Could not check a price</string>
     <string name="notif_check_failed_body">DamDrop could not load %1$s. We will try again later.</string>
     <string name="notif_out_of_stock_body">%1$s is out of stock right now. We will keep checking.</string>
