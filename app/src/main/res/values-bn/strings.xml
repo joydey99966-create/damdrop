@@ -160,6 +160,9 @@
     <string name="notif_reselect_needed_body">%1$s-এ দামটি আর খুঁজে পাওয়া যাচ্ছে না। আবার বেছে নিতে ট্যাপ করুন।</string>
     <string name="notif_sale_reminder_title">শীঘ্রই সেল: %1$s</string>
     <string name="notif_sale_reminder_body">%1$s শীঘ্রই শুরু হচ্ছে। আপনি %2$dটি পণ্য ট্র্যাক করছেন।</string>
+    <!-- Feature 18: sale-day buy-list reminder -->
+    <string name="notif_sale_day_body_shop">%1$s আজ — %2$s পণ্য আপনার কেনাকাটা তালিকায়</string>
+    <string name="notif_sale_day_body_all_shops">%1$s পণ্য আপনার কেনাকাটা তালিকায়</string>
     <string name="notif_target_reached_title">লক্ষ্যের দামে পৌঁছেছে</string>
     <string name="notif_target_reached_body">%1$s এখন %2$s — আপনার লক্ষ্যের দাম।</string>
     <string name="notif_weekly_digest_title">সপ্তাহের দাম কমেছে (%1$d)</string>

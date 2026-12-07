@@ -54,6 +54,8 @@ object Constants {
     // ---- navigation ----
     const val RESELECT_PRODUCT_ID_ARG = "reselectProductId"
     const val EXTRA_OPEN_ADD = "com.damdrop.app.EXTRA_OPEN_ADD"
+    /** Open the Buy-list screen from a notification tap (feature 18). */
+    const val EXTRA_OPEN_BUY_LIST = "com.damdrop.app.EXTRA_OPEN_BUY_LIST"
 
     // ---- widget ----
     const val WIDGET_REFRESH_ACTION = "com.damdrop.app.WIDGET_REFRESH"

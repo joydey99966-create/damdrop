@@ -138,6 +138,7 @@ class MainActivity : ComponentActivity() {
                         is DeepLink.Product -> nav.navigate("product/${launchLink.id}")
                         is DeepLink.Add -> nav.navigate("add")
                         is DeepLink.AddWithUrl -> nav.navigate("add?url=${Uri.encode(launchLink.url)}")
+                        is DeepLink.BuyList -> nav.navigate("buylist")
                         null -> Unit
                     }
                 }
@@ -342,7 +343,8 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         val pid = intent.getLongExtra(Constants.EXTRA_PRODUCT_ID, -1L)
         val add = intent.getBooleanExtra(Constants.EXTRA_OPEN_ADD, false)
-        if (pid > 0L || add) {
+        val buyList = intent.getBooleanExtra(Constants.EXTRA_OPEN_BUY_LIST, false)
+        if (pid > 0L || add || buyList) {
             // Widget / notification tap: v1 behaviour (recreate applies it).
             recreate()
             return
@@ -357,6 +359,7 @@ class MainActivity : ComponentActivity() {
         val pid = intent.getLongExtra(Constants.EXTRA_PRODUCT_ID, -1L)
         if (pid > 0L) return DeepLink.Product(pid)
         if (intent.getBooleanExtra(Constants.EXTRA_OPEN_ADD, false)) return DeepLink.Add
+        if (intent.getBooleanExtra(Constants.EXTRA_OPEN_BUY_LIST, false)) return DeepLink.BuyList
         val shared = extractSharedUrl(intent)
         if (shared != null) return DeepLink.AddWithUrl(shared)
         return null
@@ -389,6 +392,7 @@ class MainActivity : ComponentActivity() {
         data class Product(val id: Long) : DeepLink
         data object Add : DeepLink
         data class AddWithUrl(val url: String) : DeepLink
+        data object BuyList : DeepLink
     }
 
     companion object {

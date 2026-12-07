@@ -160,6 +160,9 @@
     <string name="notif_reselect_needed_body">DamDrop could not find the price on %1$s any more. Tap to pick it again.</string>
     <string name="notif_sale_reminder_title">Sale soon: %1$s</string>
     <string name="notif_sale_reminder_body">%1$s starts soon. You are tracking %2$d products.</string>
+    <!-- Feature 18: sale-day buy-list reminder -->
+    <string name="notif_sale_day_body_shop">%1$s today — %2$s items on your buy list</string>
+    <string name="notif_sale_day_body_all_shops">%1$s items on your buy list</string>
     <string name="notif_target_reached_title">Target price reached</string>
     <string name="notif_target_reached_body">%1$s is now %2$s — your target price.</string>
     <string name="notif_weekly_digest_title">Your weekly price drops (%1$d)</string>

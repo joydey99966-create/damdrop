@@ -229,6 +229,31 @@ object Notifications {
         )
     }
 
+    /**
+     * Feature 18: sale-day buy-list reminder. Posts on the same sales channel
+     * as the existing sale reminder; tapping opens the Buy-list screen (not
+     * Home) via [Constants.EXTRA_OPEN_BUY_LIST].
+     */
+    fun showSaleDayReminder(context: Context, eventName: String, body: String, eventId: Long) {
+        if (!canPost(context)) return
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(Constants.EXTRA_OPEN_BUY_LIST, true)
+        }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
+        val pending = PendingIntent.getActivity(context, 910_002, intent, flags)
+        post(
+            context = context,
+            channelId = CHANNEL_SALES,
+            id = 910_002,
+            product = null,
+            title = eventName,
+            text = body,
+            pendingIntent = pending,
+        )
+    }
+
     fun showWeeklyDigest(context: Context, dropCount: Int, bestDealName: String?) {
         if (!canPost(context)) return
         post(
@@ -256,14 +281,17 @@ object Notifications {
         title: String,
         text: String,
         checkNowProductId: Long? = null,
+        pendingIntent: PendingIntent? = null,
     ) {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            if (product != null) putExtra(PRODUCT_ID_EXTRA, product.id)
-        }
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or
             (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
-        val pending = PendingIntent.getActivity(context, id, intent, flags)
+        val pending = pendingIntent ?: run {
+            val intent = Intent(context, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                if (product != null) putExtra(PRODUCT_ID_EXTRA, product.id)
+            }
+            PendingIntent.getActivity(context, id, intent, flags)
+        }
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
