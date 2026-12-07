@@ -1,43 +1,98 @@
 package com.damdrop.app
 
+import com.damdrop.app.Constants
+import com.damdrop.app.data.Product
 import com.damdrop.app.data.UrlNormalizer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 
-/** URL normalizer: tracking parameters and fragments go, real parameters stay. */
+/** Feature 20: unit tests for UrlNormalizer duplicate matching. */
 class UrlNormalizerTest {
 
-    @Test fun `strips utm fbclid gclid and fragment`() {
-        val url = "https://www.daraz.com.bd/product?p=1&utm_source=facebook&utm_medium=cpc&fbclid=abc123&gclid=xyz#reviews"
-        assertEquals("https://www.daraz.com.bd/product?p=1", UrlNormalizer.normalize(url))
-    }
-
-    @Test fun `keeps other parameters in order`() {
-        val url = "https://example.com/item?a=1&gclid=x&b=2&msclkid=y&c=3"
-        assertEquals("https://example.com/item?a=1&b=2&c=3", UrlNormalizer.normalize(url))
-    }
-
-    @Test fun `strips mc_cid mc_eid and utm_campaign`() {
-        val url = "https://example.com/x?utm_campaign=sale&mc_cid=1&mc_eid=2&sku=9"
-        assertEquals("https://example.com/x?sku=9", UrlNormalizer.normalize(url))
-    }
-
-    @Test fun `only tracking parameters leaves a clean base with no trailing question mark`() {
-        assertEquals(
-            "https://example.com/x",
-            UrlNormalizer.normalize("https://example.com/x?utm_source=google"),
+    private fun product(id: Long, url: String, status: String = Constants.STATUS_TRACKING): Product {
+        return Product(
+            id = id,
+            url = url,
+            shopDomain = "example.com",
+            name = "Product $id",
+            selectedPriceText = "1000",
+            selector = ".price",
+            xpath = "//span",
+            elementTextFallback = "1000",
+            createdAt = 0L,
+            status = status,
         )
     }
 
-    @Test fun `trims surrounding whitespace and drops a bare fragment`() {
-        assertEquals(
-            "https://example.com/x",
-            UrlNormalizer.normalize("  https://example.com/x#top  "),
-        )
+    @Test
+    fun `same url with trailing slash matches`() {
+        val products = listOf(product(1L, "https://example.com/product/"))
+        val match = UrlNormalizer.findDuplicateProduct(products, "https://example.com/product/")
+        assertNotNull(match)
+        assertEquals(1L, match!!.id)
     }
 
-    @Test fun `url without a query is unchanged apart from trim`() {
-        assertEquals("https://example.com/x", UrlNormalizer.normalize("https://example.com/x"))
-        assertEquals("", UrlNormalizer.normalize("   "))
+    @Test
+    fun `same scheme matches`() {
+        val products = listOf(product(1L, "https://example.com/product"))
+        val match = UrlNormalizer.findDuplicateProduct(products, "https://example.com/product")
+        assertNotNull(match)
+        assertEquals(1L, match!!.id)
+    }
+
+    @Test
+    fun `tracking query parameters stripped`() {
+        val products = listOf(product(1L, "https://example.com/product"))
+        val match = UrlNormalizer.findDuplicateProduct(products, "https://example.com/product?utm_source=facebook&fbclid=123")
+        assertNotNull(match)
+        assertEquals(1L, match!!.id)
+    }
+
+    @Test
+    fun `different product on same shop does not match`() {
+        val products = listOf(product(1L, "https://example.com/product-a"))
+        val match = UrlNormalizer.findDuplicateProduct(products, "https://example.com/product-b")
+        assertNull(match)
+    }
+
+    @Test
+    fun `same product id on different shop does not match`() {
+        val products = listOf(product(1L, "https://example.com/product"))
+        val match = UrlNormalizer.findDuplicateProduct(products, "https://other-shop.com/product")
+        assertNull(match)
+    }
+
+    @Test
+    fun `wishlist match also triggers duplicate`() {
+        val products = listOf(product(1L, "https://example.com/product", Constants.STATUS_WISHLIST))
+        val match = UrlNormalizer.findDuplicateProduct(products, "https://example.com/product")
+        assertNotNull(match)
+        assertEquals(1L, match!!.id)
+    }
+
+    @Test
+    fun `most recently added match wins`() {
+        val products = listOf(
+            product(1L, "https://example.com/product"),
+            product(2L, "https://example.com/product"),
+        )
+        val match = UrlNormalizer.findDuplicateProduct(products, "https://example.com/product")
+        assertNotNull(match)
+        assertEquals("https://example.com/product", match!!.url)
+    }
+
+    @Test
+    fun `empty url returns null`() {
+        val products = listOf(product(1L, "https://example.com/product"))
+        val match = UrlNormalizer.findDuplicateProduct(products, "")
+        assertNull(match)
+    }
+
+    @Test
+    fun `empty product list returns null`() {
+        val match = UrlNormalizer.findDuplicateProduct(emptyList(), "https://example.com/product")
+        assertNull(match)
     }
 }

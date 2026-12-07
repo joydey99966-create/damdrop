@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.damdrop.app.R
+import com.damdrop.app.data.Product
 import com.damdrop.app.ui.components.DamDropTopBar
 import com.damdrop.app.util.MoneyFormatter
 import com.damdrop.app.web.PriceExtractor
@@ -75,6 +76,7 @@ fun AddScreen(
     onScanBarcode: () -> Unit = {},
     initialUrl: String? = null,
     reselectProductId: Long? = null,
+    onOpenDuplicateProduct: (Long) -> Unit = {},
     viewModel: AddViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -225,42 +227,52 @@ fun AddScreen(
                     }
                 }
 
-                // ---- Confirm bar (detection OR manual tap; tap wins) ----
-                val selection = state.pendingSelection
-                val detection = state.detection
-                when {
-                    selection != null -> {
-                        val parsed = selection.parsed
-                        ConfirmBar(
-                            priceText = parsed?.let {
-                                MoneyFormatter.format(it.amount, it.currency)
-                            }.orEmpty(),
-                            oldPriceText = null,
-                            selectedText = selection.text,
-                            isStruckThrough = selection.isStruckThrough,
-                            name = state.productName,
-                            onNameChange = viewModel::onProductNameChange,
-                            saving = state.saving,
-                            saveEnabled = parsed != null && !selection.isStruckThrough,
-                            onSave = { viewModel.confirmSelection(onSaved = onProductSaved, onInvalid = {}) },
-                            onTapDifferent = { viewModel.cancelSelection() },
-                        )
-                    }
-                    detection != null -> {
-                        ConfirmBar(
-                            priceText = MoneyFormatter.format(detection.price, detection.currency),
-                            oldPriceText = detection.originalPrice?.let {
-                                MoneyFormatter.format(it, detection.originalCurrency ?: detection.currency)
-                            },
-                            selectedText = null,
-                            isStruckThrough = false,
-                            name = state.productName,
-                            onNameChange = viewModel::onProductNameChange,
-                            saving = state.saving,
-                            saveEnabled = true,
-                            onSave = { viewModel.confirmDetection(onSaved = onProductSaved, onInvalid = {}) },
-                            onTapDifferent = { viewModel.cancelDetection() },
-                        )
+                // ---- Feature 20: duplicate product dialog ----
+                if (state.duplicateProduct != null) {
+                    DuplicateProductDialog(
+                        product = state.duplicateProduct!!,
+                        onOpenProduct = { onOpenDuplicateProduct(state.duplicateProduct!!.id) },
+                        onAddAnyway = { viewModel.confirmDuplicate() },
+                        onDismiss = { viewModel.dismissDuplicate() },
+                    )
+                } else {
+                    // ---- Confirm bar (detection OR manual tap; tap wins) ----
+                    val selection = state.pendingSelection
+                    val detection = state.detection
+                    when {
+                        selection != null -> {
+                            val parsed = selection.parsed
+                            ConfirmBar(
+                                priceText = parsed?.let {
+                                    MoneyFormatter.format(it.amount, it.currency)
+                                }.orEmpty(),
+                                oldPriceText = null,
+                                selectedText = selection.text,
+                                isStruckThrough = selection.isStruckThrough,
+                                name = state.productName,
+                                onNameChange = viewModel::onProductNameChange,
+                                saving = state.saving,
+                                saveEnabled = parsed != null && !selection.isStruckThrough,
+                                onSave = { viewModel.confirmSelection(onSaved = onProductSaved, onInvalid = {}) },
+                                onTapDifferent = { viewModel.cancelSelection() },
+                            )
+                        }
+                        detection != null -> {
+                            ConfirmBar(
+                                priceText = MoneyFormatter.format(detection.price, detection.currency),
+                                oldPriceText = detection.originalPrice?.let {
+                                    MoneyFormatter.format(it, detection.originalCurrency ?: detection.currency)
+                                },
+                                selectedText = null,
+                                isStruckThrough = false,
+                                name = state.productName,
+                                onNameChange = viewModel::onProductNameChange,
+                                saving = state.saving,
+                                saveEnabled = true,
+                                onSave = { viewModel.confirmDetection(onSaved = onProductSaved, onInvalid = {}) },
+                                onTapDifferent = { viewModel.cancelDetection() },
+                            )
+                        }
                     }
                 }
             }
@@ -446,4 +458,57 @@ class JsBridge(
     fun onDetectionResult(json: String?) {
         onDetection(json)
     }
+}
+
+/** Feature 20: dialog shown when the pasted URL matches an already-tracked product. */
+@Composable
+private fun DuplicateProductDialog(
+    product: Product,
+    onOpenProduct: () -> Unit,
+    onAddAnyway: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.duplicate_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(
+                    R.string.duplicate_body,
+                    product.name,
+                    product.shopDomain,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onOpenProduct,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary,
+                ),
+            ) {
+                Text(stringResource(R.string.duplicate_open_product))
+            }
+        },
+        dismissButton = {
+            Row {
+                OutlinedButton(onClick = onAddAnyway) {
+                    Text(stringResource(R.string.duplicate_add_anyway))
+                }
+                Spacer(Modifier.width(8.dp))
+                androidx.compose.material3.TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        },
+    )
 }

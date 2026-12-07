@@ -209,6 +209,7 @@ class MainActivity : ComponentActivity() {
                             onScanBarcode = { nav.navigate("scan") },
                             onCancel = { nav.popBackStack() },
                             onProductSaved = { id -> nav.popBackStack(); nav.navigate("product/$id") },
+                            onOpenDuplicateProduct = { id -> nav.popBackStack(); nav.navigate("product/$id") },
                         )
                     }
                     composable("scan") {
@@ -235,6 +236,7 @@ class MainActivity : ComponentActivity() {
                             reselectProductId = id,
                             onCancel = { nav.popBackStack() },
                             onProductSaved = { saved -> nav.popBackStack(); nav.navigate("product/$saved") },
+                            onOpenDuplicateProduct = { id -> nav.popBackStack(); nav.navigate("product/$id") },
                         )
                     }
                     composable(

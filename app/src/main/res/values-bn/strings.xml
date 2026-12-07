@@ -55,6 +55,11 @@
     <string name="last_checked_never_short">এখনও যাচাই হয়নি</string>
     <string name="check_failed">দাম পড়া যায়নি — আবার সিলেক্ট করুন</string>
     <string name="reselect_price">আবার দাম সিলেক্ট করুন</string>
+    <!-- Feature 20: duplicate product warning -->
+    <string name="duplicate_title">এই পণ্যটা আগেই ট্র্যাক করছো</string>
+    <string name="duplicate_body">আপনি আগেই “%1$s” ট্র্যাক করছেন (%2$s থেকে)।</string>
+    <string name="duplicate_open_product">পণ্য খোলুন</string>
+    <string name="duplicate_add_anyway">তবু যোগ করুন</string>
     <string name="status_out_of_stock">স্টক নেই</string>
     <string name="status_check_failed">যাচাই ব্যর্থ</string>
 

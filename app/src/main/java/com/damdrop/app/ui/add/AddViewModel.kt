@@ -36,6 +36,11 @@ data class AddUiState(
     val productName: String = "",
     /** Counts re-runs of the auto-detector (Retry button). */
     val redetectRequest: Int = 0,
+    // ---- Feature 20: duplicate product warning ----
+    /** Existing product with a matching normalized URL, if any. */
+    val duplicateProduct: Product? = null,
+    /** User clicked "Add anyway" — allow saving even if a duplicate exists. */
+    val allowDuplicate: Boolean = false,
 )
 
 /**
@@ -157,6 +162,7 @@ class AddViewModel(app: Application) : AndroidViewModel(app) {
         when (result.confidence) {
             PriceExtractor.Confidence.HIGH, PriceExtractor.Confidence.MEDIUM -> {
                 _state.update { it.copy(detection = result, detectionRan = true) }
+                checkForDuplicate(_state.value.urlToLoad)
             }
             PriceExtractor.Confidence.LOW -> {
                 _state.update { it.copy(detectionRan = true) }
@@ -180,6 +186,7 @@ class AddViewModel(app: Application) : AndroidViewModel(app) {
                 productName = if (it.productName.isBlank()) sel.name else it.productName,
             )
         }
+        checkForDuplicate(sel.url.ifBlank { _state.value.urlToLoad.orEmpty() })
     }
 
     fun dismissNoPrice() = _state.update { it.copy(noPriceInSelection = false) }
@@ -198,6 +205,8 @@ class AddViewModel(app: Application) : AndroidViewModel(app) {
             onInvalid()
             return
         }
+        // Feature 20: if a duplicate exists and user hasn't clicked "Add anyway", don't save.
+        if (_state.value.duplicateProduct != null && !_state.value.allowDuplicate) return
         val name = _state.value.productName.trim()
             .ifBlank { _state.value.urlToLoad?.let { UrlNormalizer.domainOf(it) }.orEmpty() }
         if (name.isBlank()) {
@@ -269,7 +278,7 @@ class AddViewModel(app: Application) : AndroidViewModel(app) {
                     status = Constants.STATUS_OK,
                 ),
             )
-            _state.update { it.copy(saving = false, detection = null) }
+            _state.update { it.copy(saving = false, detection = null, allowDuplicate = false) }
             onSaved(id)
         }
     }
@@ -288,6 +297,8 @@ class AddViewModel(app: Application) : AndroidViewModel(app) {
             onInvalid()
             return
         }
+        // Feature 20: if a duplicate exists and user hasn't clicked "Add anyway", don't save.
+        if (_state.value.duplicateProduct != null && !_state.value.allowDuplicate) return
         val name = _state.value.productName.trim()
             .ifBlank { sel.name }
             .ifBlank { sel.shop }
@@ -353,8 +364,35 @@ class AddViewModel(app: Application) : AndroidViewModel(app) {
                     status = Constants.STATUS_OK,
                 ),
             )
-            _state.update { it.copy(saving = false, pendingSelection = null) }
+            _state.update { it.copy(saving = false, pendingSelection = null, allowDuplicate = false) }
             onSaved(id)
         }
+    }
+
+    // ---- Feature 20: duplicate product ----
+
+    /**
+     * Check if the given URL matches an already-tracked product. Sets
+     * [AddUiState.duplicateProduct] if a match is found, which causes the
+     * duplicate dialog to show instead of the confirm bar.
+     */
+    private fun checkForDuplicate(url: String?) {
+        val targetUrl = url ?: _state.value.urlToLoad.orEmpty()
+        if (targetUrl.isEmpty()) return
+        viewModelScope.launch {
+            val products = repository.getAllProductsOnce()
+            val match = UrlNormalizer.findDuplicateProduct(products, targetUrl)
+            _state.update { it.copy(duplicateProduct = match) }
+        }
+    }
+
+    /** User clicked "Add anyway" — allow saving the duplicate. */
+    fun confirmDuplicate() {
+        _state.update { it.copy(duplicateProduct = null, allowDuplicate = true) }
+    }
+
+    /** User backed out of the duplicate dialog — clear it, keep the add flow open. */
+    fun dismissDuplicate() {
+        _state.update { it.copy(duplicateProduct = null) }
     }
 }

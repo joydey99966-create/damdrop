@@ -55,6 +55,11 @@
     <string name="last_checked_never_short">Not checked yet</string>
     <string name="check_failed">Price could not be read — re-select the price</string>
     <string name="reselect_price">Re-select price</string>
+    <!-- Feature 20: duplicate product warning -->
+    <string name="duplicate_title">Already tracking this product</string>
+    <string name="duplicate_body">You already track “%1$s” from %2$s.</string>
+    <string name="duplicate_open_product">Open product</string>
+    <string name="duplicate_add_anyway">Add anyway</string>
     <string name="status_out_of_stock">Out of stock</string>
     <string name="status_check_failed">Check failed</string>
 

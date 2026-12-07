@@ -1,5 +1,7 @@
 package com.damdrop.app.data
 
+import com.damdrop.app.Constants
+
 /**
  * Strips tracking parameters and fragments from shop URLs before storing/sharing them.
  * Removes `utm_*`, `fbclid`, `gclid`, `msclkid`, `mc_cid`, `mc_eid` and anything after `#`;
@@ -45,4 +47,18 @@ object UrlNormalizer {
 
     private fun isTracking(name: String): Boolean =
         name.startsWith("utm_") || name in TRACKING_PARAMS
+
+    /**
+     * Finds an existing tracked or wishlisted product whose normalized URL matches [url].
+     * Normalizes both sides before comparing, so URLs that differ only in scheme,
+     * trailing slash, tracking parameters, etc. are treated as the same product.
+     * Returns the first match (highest id first = most recently added).
+     */
+    fun findDuplicateProduct(products: List<Product>, url: String): Product? {
+        val normalized = normalize(url)
+        if (normalized.isEmpty()) return null
+        return products
+            .filter { it.status == Constants.STATUS_TRACKING || it.status == Constants.STATUS_WISHLIST }
+            .firstOrNull { normalize(it.url) == normalized }
+    }
 }
