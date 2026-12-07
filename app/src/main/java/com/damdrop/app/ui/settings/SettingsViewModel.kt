@@ -26,6 +26,8 @@ import java.time.ZoneId
 data class SettingsUiState(
     val language: String = "system",
     val theme: String = "system",
+    val themeScheduleStart: Int = Constants.DEFAULT_THEME_SCHEDULE_START,
+    val themeScheduleEnd: Int = Constants.DEFAULT_THEME_SCHEDULE_END,
     val defaultInterval: Int = 15,
     val defaultThresholdPercent: Double = 3.0,
     val defaultThresholdAbsolute: Double = 50.0,
@@ -90,6 +92,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             it.copy(
                 language = Prefs.language(context),
                 theme = Prefs.theme(context),
+                themeScheduleStart = Prefs.themeScheduleStart(context),
+                themeScheduleEnd = Prefs.themeScheduleEnd(context),
                 defaultInterval = Prefs.defaultInterval(context),
                 defaultThresholdPercent = Prefs.defaultThresholdPercent(context),
                 defaultThresholdAbsolute = Prefs.defaultThresholdAbsolute(context),
@@ -146,6 +150,18 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         val context = getApplication<Application>()
         Prefs.setTheme(context, value)
         _state.update { it.copy(theme = value) }
+    }
+
+    fun setThemeScheduleStart(minutes: Int) {
+        val context = getApplication<Application>()
+        Prefs.setThemeScheduleStart(context, minutes)
+        _state.update { it.copy(themeScheduleStart = minutes) }
+    }
+
+    fun setThemeScheduleEnd(minutes: Int) {
+        val context = getApplication<Application>()
+        Prefs.setThemeScheduleEnd(context, minutes)
+        _state.update { it.copy(themeScheduleEnd = minutes) }
     }
 
     fun setDefaultInterval(minutes: Int) {

@@ -1,6 +1,7 @@
 package com.damdrop.app.ui.settings
 
 import android.app.Activity
+import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -27,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -51,8 +54,10 @@ import com.damdrop.app.Constants
 import com.damdrop.app.R
 import com.damdrop.app.data.ImportMode
 import com.damdrop.app.ui.components.DamDropTopBar
+import com.damdrop.app.ui.theme.isDarkNow
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -172,6 +177,83 @@ fun SettingsScreen(
                 }
                 Choice(state.theme == "dark", stringResource(R.string.theme_dark)) {
                     viewModel.setTheme("dark"); onThemeChanged("dark")
+                }
+                Choice(state.theme == "schedule", stringResource(R.string.theme_schedule)) {
+                    viewModel.setTheme("schedule"); onThemeChanged("schedule")
+                }
+                if (state.theme == "schedule") {
+                    var startDisplay by remember { mutableStateOf(formatScheduleTime(state.themeScheduleStart, context)) }
+                    var endDisplay by remember { mutableStateOf(formatScheduleTime(state.themeScheduleEnd, context)) }
+
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.theme_schedule_start),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                val calendar = Calendar.getInstance()
+                                calendar.set(Calendar.HOUR_OF_DAY, state.themeScheduleStart / 60)
+                                calendar.set(Calendar.MINUTE, state.themeScheduleStart % 60)
+                                TimePickerDialog(
+                                    context,
+                                    { _, hourOfDay, minute ->
+                                        val newMinutes = hourOfDay * 60 + minute
+                                        viewModel.setThemeScheduleStart(newMinutes)
+                                        startDisplay = formatScheduleTime(newMinutes, context)
+                                    },
+                                    calendar.get(Calendar.HOUR_OF_DAY),
+                                    calendar.get(Calendar.MINUTE),
+                                    true,
+                                ).show()
+                            },
+                        ) {
+                            Text(startDisplay)
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.theme_schedule_end),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                val calendar = Calendar.getInstance()
+                                calendar.set(Calendar.HOUR_OF_DAY, state.themeScheduleEnd / 60)
+                                calendar.set(Calendar.MINUTE, state.themeScheduleEnd % 60)
+                                TimePickerDialog(
+                                    context,
+                                    { _, hourOfDay, minute ->
+                                        val newMinutes = hourOfDay * 60 + minute
+                                        viewModel.setThemeScheduleEnd(newMinutes)
+                                        endDisplay = formatScheduleTime(newMinutes, context)
+                                    },
+                                    calendar.get(Calendar.HOUR_OF_DAY),
+                                    calendar.get(Calendar.MINUTE),
+                                    true,
+                                ).show()
+                            },
+                        ) {
+                            Text(endDisplay)
+                        }
+                    }
+                    val now = java.time.LocalDateTime.now(java.time.ZoneId.systemDefault())
+                    val nowMinutes = now.hour * 60 + now.minute
+                    val isDark = isDarkNow(nowMinutes, state.themeScheduleStart, state.themeScheduleEnd)
+                    val boundary = if (isDark) state.themeScheduleEnd else state.themeScheduleStart
+                    val boundaryText = formatScheduleTime(boundary, context)
+                    val statusText = if (isDark) {
+                        stringResource(R.string.theme_schedule_status_dark, boundaryText)
+                    } else {
+                        stringResource(R.string.theme_schedule_status_light, boundaryText)
+                    }
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 
@@ -445,4 +527,18 @@ private fun requestExemption(context: Context) {
 
 private fun openBatterySettings(context: Context) {
     runCatching { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+}
+
+/** Formats minutes-since-midnight as "HH:mm" with Bengali digits in Bangla mode. */
+private fun formatScheduleTime(minutes: Int, context: Context): String {
+    val locale = context.resources.configuration.locales[0]
+    val hour = minutes / 60
+    val minute = minutes % 60
+    val text = "${"%02d".format(Locale.US, hour)}:${"%02d".format(Locale.US, minute)}"
+    return if (locale.language == "bn") text.toBengaliDigits() else text
+}
+
+private fun String.toBengaliDigits(): String {
+    val bn = charArrayOf('০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯')
+    return map { if (it in '0'..'9') bn[it - '0'] else it }.joinToString("")
 }

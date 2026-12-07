@@ -24,9 +24,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.delay
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -54,6 +57,7 @@ import com.damdrop.app.ui.stats.StatsScreen
 import com.damdrop.app.ui.stats.StatsViewModel
 import com.damdrop.app.ui.theme.DamDropTheme
 import com.damdrop.app.ui.theme.ThemeMode
+import com.damdrop.app.ui.theme.isDarkNow
 import com.damdrop.app.ui.wishlist.WishlistScreen
 import com.damdrop.app.ui.wishlist.WishlistViewModel
 import java.util.Locale
@@ -108,27 +112,53 @@ class MainActivity : ComponentActivity() {
         val startDestination = if (!Prefs.onboardingDone(this)) "onboarding" else "home"
 
         setContent {
+            val context = LocalContext.current
             var themeOverride by remember { mutableStateOf(Prefs.theme(this@MainActivity)) }
-            val themeMode = when (themeOverride) {
-                "light" -> ThemeMode.LIGHT
-                "dark" -> ThemeMode.DARK
-                else -> ThemeMode.SYSTEM
+            var scheduleStart by remember { mutableStateOf(Prefs.themeScheduleStart(context)) }
+            var scheduleEnd by remember { mutableStateOf(Prefs.themeScheduleEnd(context)) }
+
+            // Effective theme mode: SCHEDULE is resolved to DARK/LIGHT based on
+            // the schedule window; other modes pass through unchanged.
+            var effectiveThemeMode by remember {
+                val mode = when (themeOverride) {
+                    "light" -> ThemeMode.LIGHT
+                    "dark" -> ThemeMode.DARK
+                    "schedule" -> ThemeMode.SCHEDULE
+                    else -> ThemeMode.SYSTEM
+                }
+                val initial = if (mode == ThemeMode.SCHEDULE) {
+                    val now = java.time.LocalDateTime.now(java.time.ZoneId.systemDefault())
+                    val nowMinutes = now.hour * 60 + now.minute
+                    if (isDarkNow(nowMinutes, scheduleStart, scheduleEnd)) ThemeMode.DARK else ThemeMode.LIGHT
+                } else {
+                    mode
+                }
+                mutableStateOf(initial)
             }
 
-            // Status-bar icons follow the theme on every screen (F8):
-            // dark icons on light (cream), light icons on dark (plum).
-            val isDark = when (themeMode) {
-                ThemeMode.DARK -> true
-                ThemeMode.LIGHT -> false
-                ThemeMode.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
+            // Re-evaluate every minute while in schedule mode so the theme
+            // flips live when the window starts or ends while the app is open.
+            LaunchedEffect(themeOverride, scheduleStart, scheduleEnd) {
+                if (themeOverride == "schedule") {
+                    while (true) {
+                        delay(60_000)
+                        val now = java.time.LocalDateTime.now(java.time.ZoneId.systemDefault())
+                        val nowMinutes = now.hour * 60 + now.minute
+                        effectiveThemeMode = if (isDarkNow(nowMinutes, scheduleStart, scheduleEnd)) ThemeMode.DARK else ThemeMode.LIGHT
+                    }
+                }
             }
-            LaunchedEffect(isDark) {
+
+            // Status-bar icons follow the effective theme on every screen (F8):
+            // dark icons on light (cream), light icons on dark (plum).
+            LaunchedEffect(effectiveThemeMode) {
+                val isDark = effectiveThemeMode == ThemeMode.DARK
                 WindowCompat.getInsetsController(window, window.decorView)?.let { controller ->
                     controller.isAppearanceLightStatusBars = !isDark
                 }
             }
 
-            DamDropTheme(themeMode = themeMode) {
+            DamDropTheme(themeMode = effectiveThemeMode) {
                 val nav = rememberNavController()
                 val sharedUrl by sharedUrlState
 

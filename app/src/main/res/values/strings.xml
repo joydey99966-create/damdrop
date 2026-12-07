@@ -122,6 +122,12 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <!-- Feature 21: theme schedule -->
+    <string name="theme_schedule">Schedule</string>
+    <string name="theme_schedule_start">Dark start</string>
+    <string name="theme_schedule_end">Dark end</string>
+    <string name="theme_schedule_status_dark">Dark now — until %1$s</string>
+    <string name="theme_schedule_status_light">Light now — dark starts %1$s</string>
     <string name="settings_defaults">Defaults for new products</string>
     <string name="settings_backup">Backup</string>
     <string name="export_backup">Export backup (JSON)</string>

@@ -13,6 +13,18 @@ object Prefs {
     fun theme(context: Context) = p(context).getString(Constants.PREF_THEME, "system") ?: "system"
     fun setTheme(context: Context, v: String) { p(context).edit().putString(Constants.PREF_THEME, v).apply() }
 
+    fun themeScheduleStart(context: Context): Int =
+        p(context).getInt(Constants.PREF_THEME_SCHEDULE_START, Constants.DEFAULT_THEME_SCHEDULE_START)
+    fun setThemeScheduleStart(context: Context, v: Int) {
+        p(context).edit().putInt(Constants.PREF_THEME_SCHEDULE_START, v).apply()
+    }
+
+    fun themeScheduleEnd(context: Context): Int =
+        p(context).getInt(Constants.PREF_THEME_SCHEDULE_END, Constants.DEFAULT_THEME_SCHEDULE_END)
+    fun setThemeScheduleEnd(context: Context, v: Int) {
+        p(context).edit().putInt(Constants.PREF_THEME_SCHEDULE_END, v).apply()
+    }
+
     fun defaultInterval(context: Context) = p(context).getInt(Constants.PREF_DEFAULT_INTERVAL, Constants.DEFAULT_INTERVAL_MINUTES)
     fun setDefaultInterval(context: Context, v: Int) { p(context).edit().putInt(Constants.PREF_DEFAULT_INTERVAL, v).apply() }
 

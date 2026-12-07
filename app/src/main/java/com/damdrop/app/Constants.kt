@@ -72,7 +72,13 @@ object Constants {
     // ---- preferences ----
     const val PREFS_NAME = "damdrop_prefs"
     const val PREF_LANGUAGE = "language"     // system | en | bn
-    const val PREF_THEME = "theme"           // system | light | dark
+    const val PREF_THEME = "theme"           // system | light | dark | schedule
+    // Theme schedule (feature 21): dark window start/end as minutes since midnight (0-1439).
+    // Default: 18:00-06:00 (dark from 6 PM to 6 AM).
+    const val PREF_THEME_SCHEDULE_START = "theme_schedule_start"
+    const val PREF_THEME_SCHEDULE_END = "theme_schedule_end"
+    const val DEFAULT_THEME_SCHEDULE_START = 18 * 60  // 1080 = 18:00
+    const val DEFAULT_THEME_SCHEDULE_END = 6 * 60     // 360 = 06:00
     const val PREF_DEFAULT_INTERVAL = "default_interval"
     const val PREF_DEFAULT_THRESHOLD_PERCENT = "default_threshold_percent"
     const val PREF_DEFAULT_THRESHOLD_ABSOLUTE = "default_threshold_absolute"

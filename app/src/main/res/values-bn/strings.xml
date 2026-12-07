@@ -122,6 +122,12 @@
     <string name="theme_system">সিস্টেম</string>
     <string name="theme_light">হালকা</string>
     <string name="theme_dark">অন্ধকার</string>
+    <!-- Feature 21: theme schedule -->
+    <string name="theme_schedule">সময়তালিকা</string>
+    <string name="theme_schedule_start">অন্ধকার শুরু</string>
+    <string name="theme_schedule_end">অন্ধকার শেষ</string>
+    <string name="theme_schedule_status_dark">এখন অন্ধকার — %1$s পর্যন্ত</string>
+    <string name="theme_schedule_status_light">এখন আলো — %1$s থেকে অন্ধকার</string>
     <string name="settings_defaults">নতুন পণ্যের জন্য ডিফল্ট</string>
     <string name="settings_backup">ব্যাকআপ</string>
     <string name="export_backup">ব্যাকআপ রপ্তানি (JSON)</string>

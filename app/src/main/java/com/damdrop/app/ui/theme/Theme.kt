@@ -137,11 +137,30 @@ private val DarkScheme = darkColorScheme(
     onError = OnErrorDark,
 )
 
-/** How the user wants the theme: follow the system, or force light/dark. */
+/** How the user wants the theme: follow the system, force light/dark, or schedule by clock time. */
 enum class ThemeMode {
     SYSTEM,
     LIGHT,
     DARK,
+    SCHEDULE,
+}
+
+/**
+ * Feature 21: pure schedule evaluation. Testable without Android.
+ *
+ * Semantics (pinned):
+ *   - Daytime window (start < end, e.g. 09:00-17:00): dark when start <= now < end.
+ *   - Overnight window (start > end, e.g. 18:00-06:00): dark when now >= start OR now < end.
+ *   - Degenerate window (start == end): dark all day (zero-length window is meaningless).
+ *   - Boundaries are exact: dark starts at start minute, ends at end minute (end exclusive).
+ * All times are minutes since midnight (0-1439) in the device's local wall-clock time.
+ */
+fun isDarkNow(nowMinutes: Int, startMinutes: Int, endMinutes: Int): Boolean {
+    return when {
+        startMinutes == endMinutes -> true // degenerate: always dark
+        startMinutes < endMinutes -> nowMinutes in startMinutes until endMinutes
+        else -> nowMinutes >= startMinutes || nowMinutes < endMinutes // overnight
+    }
 }
 
 /**
@@ -159,6 +178,7 @@ fun DamDropTheme(
             ThemeMode.SYSTEM -> isSystemInDarkTheme()
             ThemeMode.LIGHT -> false
             ThemeMode.DARK -> true
+            ThemeMode.SCHEDULE -> false // resolved by MainActivity before calling
         },
         content = content,
     )
