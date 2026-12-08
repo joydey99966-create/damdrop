@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Check-now outcome messages (audit F2 / SKIPPED fix). Kept in their own
+     file so this fix pack never touches strings_v4.xml (the missing-8-keys
+     fix pack edits that file in parallel). -->
+<resources>
+    <string name="v4_check_skipped_paused">Paused — resume to check</string>
+    <string name="v4_check_skipped_wishlist">On your wishlist — start tracking to check</string>
+</resources>

@@ -3,6 +3,8 @@
 
     <!-- Network access to load shop pages in WebView. No app server is used. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Feature 11: on-device barcode scanning (no camera data leaves the phone). -->
+    <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -32,6 +34,25 @@
                 android:resource="@xml/widget_info" />
         </receiver>
 
+        <!-- Feature 19: background action for price-alert "Check now" notifications. -->
+        <receiver
+            android:name=".worker.CheckNowReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.damdrop.app.ACTION_CHECK_NOW" />
+            </intent-filter>
+        </receiver>
+
+    <provider
+        android:name="androidx.core.content.FileProvider"
+        android:authorities="com.damdrop.app.fileprovider"
+        android:exported="false"
+        android:grantUriPermissions="true">
+        <meta-data
+            android:name="android.support.FILE_PROVIDER_PATHS"
+            android:resource="@xml/file_paths" />
+    </provider>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -41,6 +62,18 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        <intent-filter>
+            <action android:name="android.intent.action.SEND" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:mimeType="text/plain" />
+        </intent-filter>
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="http" />
+            <data android:scheme="https" />
+        </intent-filter>
         </activity>
     </application>
 </manifest>

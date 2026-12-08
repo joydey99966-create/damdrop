@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  DamDrop — বাংলা অনুবাদ (Phase C screens pack)।
+  ইংরেজি strings_screens.xml-এর ঠিক একই কীগুলো, একই ক্রমে।
+  সব বাংলা অক্ষরে (Bengali script) — কখনো Roman transliteration নয়।
+-->
+<resources>
+    <!-- পরিসংখ্যান (ফিচার ০৭) -->
+    <string name="stats_title">পরিসংখ্যান</string>
+    <string name="stats_total_saved">মোট সাশ্রয়</string>
+    <string name="stats_this_month">এই মাসে</string>
+    <string name="stats_all_time">সব মিলিয়ে</string>
+    <string name="stats_products_tracked">ট্র্যাক করা পণ্য</string>
+    <string name="stats_wishlist_count">Wishlist-এ %1$s টা</string>
+    <string name="stats_checked_today">আজ চেক হয়েছে</string>
+    <string name="stats_avg_discount">গড় ছাড়</string>
+    <string name="stats_most_tracked_shop">সবচেয়ে বেশি ট্র্যাক করা দোকান</string>
+    <string name="stats_shop_product_count">%1$s টা পণ্য</string>
+    <string name="stats_best_deal">সবচেয়ে ভালো ডিল</string>
+    <string name="stats_best_deal_saved">%1$s কমেছে</string>
+    <string name="stats_no_best_deal">এখনো কোনো ডিলের তথ্য নেই — আরও কিছুদিন ট্র্যাক করলে দেখাবে।</string>
+    <string name="stats_no_products">এখনো কোনো পণ্য ট্র্যাক করছো না</string>
+    <string name="stats_no_products_subtitle">প্রথম পণ্যটা যোগ করলেই এখানে সাশ্রয়ের হিসাব দেখাবে।</string>
+    <string name="stats_add_product">পণ্য যোগ করো</string>
+    <string name="stats_not_enough_data">পর্যাপ্ত তথ্য নেই</string>
+
+    <!-- Wishlist (ফিচার ০৫) -->
+    <string name="wishlist_title">কিনতে চাই</string>
+    <string name="wishlist_counts">কিনতে চাই (%1$s) • ট্র্যাক করছি (%2$s)</string>
+    <string name="wishlist_empty">Wishlist খালি</string>
+    <string name="wishlist_empty_subtitle">পরে কিনতে চাও এমন পণ্য এখানে রেখে দাও — ট্র্যাক করবে না, অ্যালার্টও দেবে না।</string>
+    <string name="wishlist_add_product">পণ্য যোগ করো</string>
+    <string name="wishlist_price_at_add">যোগ করার সময় দাম ছিল %1$s</string>
+    <string name="wishlist_no_price">যোগ করার সময় দাম পাওয়া যায়নি</string>
+    <string name="wishlist_added_on">যোগ করা হয়েছে %1$s</string>
+    <string name="wishlist_has_note">নোট আছে</string>
+    <string name="wishlist_open_shop">দোকানে দেখো</string>
+    <string name="wishlist_track_button">ট্র্যাক করো</string>
+    <string name="wishlist_track_checking">দাম দেখা হচ্ছে…</string>
+    <string name="wishlist_track_failed">দাম পাওয়া যায়নি — পরে আবার চেষ্টা করো</string>
+    <string name="wishlist_deleted">মুছে ফেলা হয়েছে</string>
+
+    <!-- অ্যালার্টের ইতিহাস -->
+    <string name="alerts_title">অ্যালার্ট</string>
+    <string name="alerts_filter_all">সব</string>
+    <string name="alerts_filter_drop">দাম কমা</string>
+    <string name="alerts_filter_rise">দাম বাড়া</string>
+    <string name="alerts_filter_target">টার্গেট</string>
+    <string name="alerts_empty">এখনো কোনো অ্যালার্ট নেই</string>
+    <string name="alerts_empty_subtitle">দাম কমলে, বাড়লে বা টার্গেটে পৌঁছালে এখানে দেখাবে।</string>
+    <!-- Audit #2, N3: shown when alerts exist but the filter hides them all. -->
+    <string name="alerts_empty_filtered">এই ফিল্টারে কোনো অ্যালার্ট নেই</string>
+    <string name="alerts_drop">দাম কমেছে</string>
+    <string name="alerts_rise">দাম বেড়েছে</string>
+    <string name="alerts_target">টার্গেটে পৌঁছেছে</string>
+
+    <!-- কেনার তালিকা (ফিচার ০৮) -->
+    <string name="buylist_title">কেনার তালিকা</string>
+    <string name="buylist_empty">কেনার তালিকা খালি</string>
+    <string name="buylist_empty_subtitle">যা কিনতে চাও, সেগুলো কেনার তালিকায় যোগ করো।</string>
+    <string name="buylist_view_products">পণ্য দেখো</string>
+    <string name="buylist_items_count">কেনার তালিকা • %1$s টা পণ্য</string>
+    <string name="buylist_total_now">এখন মোট</string>
+    <string name="buylist_total_before">আগে মোট</string>
+    <string name="buylist_total_saved">মোট সাশ্রয়</string>
+    <string name="buylist_costs_more">এখন বেশি লাগবে</string>
+    <string name="buylist_saved_amount">%1$s কমেছে</string>
+    <string name="buylist_rose">দাম বেড়েছে</string>
+    <string name="buylist_no_change">দাম একই আছে</string>
+    <!-- Audit #2, L6: per-row remove control on the buy-list screen. -->
+    <string name="buylist_remove">কেনার তালিকা থেকে সরাও</string>
+
+    <!-- সেল ক্যালেন্ডার (ফিচার ০১) -->
+    <string name="sale_title">সেল ক্যালেন্ডার ও কুপন</string>
+    <string name="sale_events_header">সেলের তালিকা</string>
+    <string name="sale_countdown">%1$s আসছে — আর %2$s দিন</string>
+    <string name="sale_live">%1$s সেল চলছে!</string>
+    <string name="sale_countdown_hint">তোমার ট্র্যাক করা পণ্যের দাম দেখে নাও</string>
+    <string name="sale_add_custom">নিজের সেল যোগ করো</string>
+    <string name="sale_custom_name">সেলের নাম</string>
+    <string name="sale_custom_shop">দোকান (ঐচ্ছিক)</string>
+    <string name="sale_edit">সম্পাদনা করো</string>
+
+    <!-- কুপন (ফিচার ১০) -->
+    <string name="coupon_title">কুপন</string>
+    <string name="coupon_available_count">%1$s টা কুপন আছে</string>
+    <string name="coupon_available_none">কোনো কুপন নেই</string>
+    <string name="coupon_import">ফাইল যোগ করো</string>
+    <string name="coupon_import_summary">আনা হয়েছে %1$s • বাদ %2$s • মেয়াদোত্তীর্ণ %3$s • ব্লক করা %4$s • লুকানো %5$s</string>
+    <string name="coupon_error_broken_file">ফাইলটি পড়া যায়নি — পুরনো কুপনগুলো যেমন ছিল তেমনই আছে।</string>
+    <string name="coupon_empty_no_file">কোনো কুপন ফাইল যোগ করা হয়নি</string>
+    <string name="coupon_empty_no_file_subtitle">একটি coupons.json ফাইল যোগ করো — shop আর code লাগবেই।</string>
+    <string name="coupon_empty_no_match">ট্র্যাক করা দোকানের কোনো কুপন নেই</string>
+    <string name="coupon_empty_no_match_subtitle">অন্য ফাইল যোগ করো, বা আরও দোকানের পণ্য ট্র্যাক করো।</string>
+    <string name="coupon_copy">কোড কপি করো</string>
+    <string name="coupon_open_link">লিংক খোলো</string>
+    <string name="coupon_block">এই কোড আর দেখিও না</string>
+    <string name="coupon_min_spend">সর্বনিম্ন খরচ %1$s</string>
+    <string name="coupon_no_expiry">মেয়াদ নেই</string>
+    <string name="coupon_expires_in_days">%1$s দিনে শেষ হবে</string>
+    <string name="coupon_remove_all">সব কুপন মুছে ফেলো</string>
+    <!-- Audit #2, L7: confirmation dialog before wiping the table + file. -->
+    <string name="coupon_remove_all_title">সব %1$s টা কুপন মুছে ফেলবে?</string>
+    <string name="coupon_remove_all_message">এতে সব আমদানি করা কুপন আর সংরক্ষিত coupons.json ফাইল মুছে যাবে। ব্লক করা কোডগুলো থাকবে। এটা ফেরানো যাবে না।</string>
+
+    <!-- অনবোর্ডিং -->
+    <string name="onboard_skip">বাদ দাও</string>
+    <string name="onboard_next">পরেরটা</string>
+    <string name="onboard_get_started">শুরু করো</string>
+    <string name="onboard_slide1_title">যেকোনো পণ্যের দাম ট্র্যাক করো</string>
+    <string name="onboard_slide1_body">Daraz, Star Tech, Dazzle — যেকোনো দোকানের পণ্যের লিংক দাও, দাম কমলে DamDrop জানিয়ে দেবে।</string>
+    <string name="onboard_slide2_title">লিংক দাও, দামে ট্যাপ করো</string>
+    <string name="onboard_slide2_body">পণ্যের লিংক পেস্ট করো, সঠিক দামটা দেখিয়ে দাও — ব্যাস, ট্র্যাকিং শুরু।</string>
+    <string name="onboard_slide3_title">দাম কমলেই অ্যালার্ট</string>
+    <string name="onboard_slide3_body">দাম কমলে, বাড়লে বা তোমার টার্গেট দামে পৌঁছালে সাথে সাথে জানাবে — কোনো সার্ভার ছাড়াই, তোমার ফোনেই।</string>
+
+    <!-- অন্য দোকানে খোঁজা (ফিচার ০৯) -->
+    <string name="crossshop_title">অন্য দোকানে খোঁজো</string>
+    <string name="crossshop_search_button">অন্য দোকানে খোঁজো</string>
+    <string name="crossshop_searching">খুঁজছি…</string>
+    <string name="crossshop_searching_shop">%1$s-এ খুঁজছি…</string>
+    <string name="crossshop_hint">একই পণ্য Daraz, Star Tech বা Dazzle-এ খুঁজে দেখো — মিল নিশ্চিত হলেই দেখাবে।</string>
+    <string name="crossshop_last_search">শেষ খোঁজা: %1$s</string>
+    <string name="crossshop_possible_matches">সম্ভাব্য মিল</string>
+    <string name="crossshop_strong_match">নিশ্চিত মিল</string>
+    <string name="crossshop_possible_match">সম্ভাব্য মিল</string>
+    <string name="crossshop_link">যুক্ত করো</string>
+    <string name="crossshop_no_match">কোনো নিশ্চিত মিল পাওয়া যায়নি</string>
+    <string name="crossshop_no_match_subtitle">ভুল পণ্য দেখানোর চেয়ে না দেখানোই ভালো — হাতে লিংক যোগ করতে পারো।</string>
+    <string name="crossshop_manual_link">হাতে লিংক যোগ করো</string>
+
+    <!-- এই স্ক্রিনগুলোর সাধারণ লেবেল -->
+    <string name="screens_loading">লোড হচ্ছে…</string>
+    <string name="screens_cancel">বাতিল করো</string>
+    <string name="screens_save">সংরক্ষণ করো</string>
+    <string name="screens_delete">মুছে ফেলো</string>
+    <string name="screens_more_options">আরও</string>
+    <!-- Audit #2, N6: dismiss button for the coupon import summary. -->
+    <string name="screens_dismiss">সরিয়ে দাও</string>
+</resources>

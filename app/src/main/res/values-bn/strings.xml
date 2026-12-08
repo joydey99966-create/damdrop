@@ -55,26 +55,20 @@
     <string name="last_checked_never_short">এখনও যাচাই হয়নি</string>
     <string name="check_failed">দাম পড়া যায়নি — আবার সিলেক্ট করুন</string>
     <string name="reselect_price">আবার দাম সিলেক্ট করুন</string>
+    <!-- Feature 20: duplicate product warning -->
+    <string name="duplicate_title">এই পণ্যটা আগেই ট্র্যাক করছো</string>
+    <string name="duplicate_body">আপনি আগেই “%1$s” ট্র্যাক করছেন (%2$s থেকে)।</string>
+    <string name="duplicate_open_product">পণ্য খোলুন</string>
+    <string name="duplicate_add_anyway">তবু যোগ করুন</string>
     <string name="status_out_of_stock">স্টক নেই</string>
     <string name="status_check_failed">যাচাই ব্যর্থ</string>
 
-    <string name="notif_channel_name">দামের সতর্কতা</string>
-    <string name="notif_channel_desc">ট্র্যাক করা দাম কমলে, বাড়লে বা আপনার টার্গেটে পৌঁছালে বিজ্ঞপ্তি।</string>
-    <string name="notif_drop_title">দাম কমেছে</string>
-    <string name="notif_drop_text">%1$s (%2$s): %3$s → %4$s</string>
-    <string name="notif_rise_title">দাম বেড়েছে</string>
-    <string name="notif_rise_text">%1$s (%2$s): %3$s → %4$s</string>
-    <string name="notif_target_title">টার্গেট দামে পৌঁছেছে</string>
-    <string name="notif_target_text">%1$s (%2$s): এখন %3$s, আপনার টার্গেট %4$s-এর সমান বা কম</string>
     <string name="notif_out_of_stock_title">স্টক নেই</string>
-    <string name="notif_out_of_stock_text">%1$s (%2$s) স্টকে নেই</string>
-    <string name="notif_reselect_title">আবার দাম সিলেক্ট করুন</string>
-    <string name="notif_reselect_text">%1$s (%2$s)-এর দাম পড়া যায়নি। ট্যাপ করে আবার সিলেক্ট করুন।</string>
 
     <!-- Settings: battery -->
     <string name="settings_title">সেটিংস</string>
     <string name="battery_title">ব্যাকগ্রাউন্ড যাচাই ও ব্যাটারি</string>
-    <string name="battery_explanation">ব্যাটারি বাঁচাতে Android ব্যাকগ্রাউন্ড দাম-যাচাই বিলম্ব করতে পারে। আমরা সবসময় আসল সর্বশেষ-যাচাই সময় দেখাই, তবে প্রতি ১৫ মিনিটে যাচাইয়ের জন্য এই অ্যাপকে ব্যাটারি-অপ্টিমাইজ না করতে Android-কে অনুরোধ করতে পারেন।</string>
+    <string name="battery_explanation">ব্যাটারি বাঁচাতে Android যাচাই বিলম্ব করতে পারে। আসল সর্বশেষ-যাচাই সময় সবসময় দেখানো হয়।</string>
     <string name="battery_status_optimized">DamDrop-এর জন্য ব্যাটারি অপ্টিমাইজেশন চালু আছে (যাচাই বিলম্ব হতে পারে)।</string>
     <string name="battery_status_not_optimized">DamDrop ব্যাটারি অপ্টিমাইজেশন থেকে মুক্ত।</string>
     <string name="battery_request_button">ব্যাটারি-অপ্টিমাইজেশন মুক্তি চাই</string>
@@ -121,6 +115,9 @@
     <string name="widget_description">ট্র্যাক করা পণ্য ও বর্তমান দাম।</string>
     <string name="widget_empty">কোনো প্রোডাক্ট ট্র্যাক করা হয়নি</string>
     <string name="widget_add_product">পণ্য যোগ করুন</string>
+    <!-- Feature 17: widget biggest drop today -->
+    <string name="widget_no_drops">আজ এখনো কোনো দাম কমেনি</string>
+    <string name="widget_drop_badge">↓ −%1$s</string>
 
     <string name="settings_language">ভাষা</string>
     <string name="language_system">সিস্টেম</string>
@@ -130,6 +127,12 @@
     <string name="theme_system">সিস্টেম</string>
     <string name="theme_light">হালকা</string>
     <string name="theme_dark">অন্ধকার</string>
+    <!-- Feature 21: theme schedule -->
+    <string name="theme_schedule">সময়তালিকা</string>
+    <string name="theme_schedule_start">অন্ধকার শুরু</string>
+    <string name="theme_schedule_end">অন্ধকার শেষ</string>
+    <string name="theme_schedule_status_dark">এখন অন্ধকার — %1$s পর্যন্ত</string>
+    <string name="theme_schedule_status_light">এখন আলো — %1$s থেকে অন্ধকার</string>
     <string name="settings_defaults">নতুন পণ্যের জন্য ডিফল্ট</string>
     <string name="settings_backup">ব্যাকআপ</string>
     <string name="export_backup">ব্যাকআপ রপ্তানি (JSON)</string>
@@ -145,4 +148,34 @@
     <string name="about_version">সংস্করণ %1$s</string>
     <string name="about_text">ব্যক্তিগত ব্যবহারের জন্য — কোনো অ্যাকাউন্ট নেই, কোনো সার্ভার নেই, ডেটা আপনার ফোনেই থাকে।</string>
     <string name="retry">আবার চেষ্টা করুন</string>
+
+    <!-- Notification channels and worker notifications (Phase B, VERIFICATION 4.7). -->
+    <string name="notif_channel_alerts_name">দামের সতর্কতা</string>
+    <string name="notif_channel_alerts_desc">দাম কমা, বাড়া, লক্ষ্যে পৌঁছানো ও যাচাইয়ের সমস্যা</string>
+    <string name="notif_channel_reminders_name">রিমাইন্ডার</string>
+    <string name="notif_channel_reminders_desc">আপনার সেট করা পণ্যের রিমাইন্ডার</string>
+    <string name="notif_channel_sales_name">সেল ও সাপ্তাহিক সারাংশ</string>
+    <string name="notif_channel_sales_desc">সেলের রিমাইন্ডার ও সপ্তাহের সবচেয়ে বড় দাম কমার সারাংশ</string>
+    <!-- Feature 19: price-alert notification action -->
+    <string name="notif_check_now">এখনই চেক করো</string>
+    <string name="notif_check_failed_title">দাম যাচাই করা যায়নি</string>
+    <string name="notif_check_failed_body">%1$s লোড করা যায়নি। আমরা পরে আবার চেষ্টা করব।</string>
+    <string name="notif_out_of_stock_body">%1$s এখন স্টকে নেই। আমরা যাচাই চালিয়ে যাব।</string>
+    <string name="notif_price_drop_title">দাম কমেছে</string>
+    <string name="notif_price_drop_body">%1$s এখন %3$s, আগে ছিল %2$s (%4$s)।</string>
+    <string name="notif_price_rise_title">দাম বেড়েছে</string>
+    <string name="notif_price_rise_body">%1$s এখন %3$s, আগে ছিল %2$s (%4$s)।</string>
+    <string name="notif_reminder_title">রিমাইন্ডার: %1$s</string>
+    <string name="notif_reminder_body">%1$s: %2$s</string>
+    <string name="notif_reselect_needed_title">আবার দামটি বেছে নিন</string>
+    <string name="notif_reselect_needed_body">%1$s-এ দামটি আর খুঁজে পাওয়া যাচ্ছে না। আবার বেছে নিতে ট্যাপ করুন।</string>
+    <string name="notif_sale_reminder_title">শীঘ্রই সেল: %1$s</string>
+    <string name="notif_sale_reminder_body">%1$s শীঘ্রই শুরু হচ্ছে। আপনি %2$dটি পণ্য ট্র্যাক করছেন।</string>
+    <!-- Feature 18: sale-day buy-list reminder -->
+    <string name="notif_sale_day_body_shop">%1$s আজ — %2$s পণ্য আপনার কেনাকাটা তালিকায়</string>
+    <string name="notif_sale_day_body_all_shops">%1$s পণ্য আপনার কেনাকাটা তালিকায়</string>
+    <string name="notif_target_reached_title">লক্ষ্যের দামে পৌঁছেছে</string>
+    <string name="notif_target_reached_body">%1$s এখন %2$s — আপনার লক্ষ্যের দাম।</string>
+    <string name="notif_weekly_digest_title">সপ্তাহের দাম কমেছে (%1$d)</string>
+    <string name="notif_weekly_digest_body">এই সপ্তাহে আপনার %1$dটি পণ্যের দাম কমেছে। সেরা ডিল: %2$s।</string>
 </resources>

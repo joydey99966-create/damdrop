@@ -17,6 +17,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Mirror fallback: Maven Central is intermittently blocked (403) on this machine.
+        maven { url = uri("https://maven.aliyun.com/repository/central") }
     }
 }
 

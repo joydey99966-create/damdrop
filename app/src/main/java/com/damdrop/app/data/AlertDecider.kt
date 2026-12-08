@@ -18,6 +18,15 @@ data class AlertEvent(
  * Pure decision logic (no Android, no IO) — unit tested.
  * Never alerts on unchanged price. Honors per-product toggles + thresholds.
  */
+/** Single outcome of one price check, used by the background price checker. */
+enum class AlertDecision {
+    NONE,
+    DROP,
+    RISE,
+    TARGET_REACHED,
+    SUSPICIOUS_CHANGE,
+}
+
 object AlertDecider {
 
     /** Threshold met if EITHER pct OR absolute moved enough ("3% OR ৳50, whichever comes first"). */
@@ -64,5 +73,43 @@ object AlertDecider {
         }
 
         return events
+    }
+    /**
+     * Single-decision form used by the background price checker.
+     * Precedence: SUSPICIOUS_CHANGE > TARGET_REACHED > DROP / RISE > NONE.
+     * A target fires when the price just crossed down to it, or on the first
+     * check when the price is already at or below it.
+     */
+    fun decide(
+        prevPrice: Double?,
+        newPrice: Double,
+        percent: Double,
+        absolute: Double,
+        dropEnabled: Boolean,
+        riseEnabled: Boolean,
+        targetEnabled: Boolean,
+        targetPrice: Double?,
+        targetAlreadyNotified: Boolean,
+    ): AlertDecision {
+        if (prevPrice != null && prevPrice != newPrice && prevPrice > 0) {
+            val change = kotlin.math.abs(newPrice - prevPrice)
+            if (change >= prevPrice * Constants.SUSPICIOUS_CHANGE_FACTOR) {
+                return AlertDecision.SUSPICIOUS_CHANGE
+            }
+        }
+        if (targetEnabled && targetPrice != null && newPrice <= targetPrice && !targetAlreadyNotified &&
+            (prevPrice == null || prevPrice > targetPrice)
+        ) {
+            return AlertDecision.TARGET_REACHED
+        }
+        if (prevPrice != null && prevPrice != newPrice) {
+            if (dropEnabled && newPrice < prevPrice && thresholdMet(prevPrice, newPrice, percent, absolute)) {
+                return AlertDecision.DROP
+            }
+            if (riseEnabled && newPrice > prevPrice && thresholdMet(prevPrice, newPrice, percent, absolute)) {
+                return AlertDecision.RISE
+            }
+        }
+        return AlertDecision.NONE
     }
 }

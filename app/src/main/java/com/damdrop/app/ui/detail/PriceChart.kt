@@ -12,7 +12,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.damdrop.app.data.PricePoint
 import com.damdrop.app.data.PriceStats
-import com.damdrop.app.ui.theme.TealPrimary
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.Zoom
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
@@ -74,9 +73,9 @@ fun PriceChart(
     }
 
     val tealLine = LineCartesianLayer.Line(
-        fill = LineCartesianLayer.LineFill.single(Fill(TealPrimary)),
+        fill = LineCartesianLayer.LineFill.single(Fill(MaterialTheme.colorScheme.tertiary)),
         pointProvider = LineCartesianLayer.PointProvider.single(
-            LineCartesianLayer.Point(rememberShapeComponent(Fill(TealPrimary), CircleShape)),
+            LineCartesianLayer.Point(rememberShapeComponent(Fill(MaterialTheme.colorScheme.tertiary), CircleShape)),
         ),
     )
     val lowLine = markerLine(LowGreen)
@@ -92,7 +91,7 @@ fun PriceChart(
 
     val lowDeco = low?.let { referenceLine(LowGreen, it.price, lowLabel) }
     val highDeco = high?.let { referenceLine(HighRed, it.price, highLabel) }
-    val currentDeco = currentPrice?.let { referenceLine(TealPrimary, it, currentLabel) }
+    val currentDeco = currentPrice?.let { referenceLine(MaterialTheme.colorScheme.tertiary, it, currentLabel) }
 
     val decorations = listOfNotNull(lowDeco, highDeco, currentDeco)
 
