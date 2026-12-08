@@ -45,7 +45,8 @@ data class DamDropSemanticColors(
     val coralText: Color,
 )
 
-private val LightSemanticColors = DamDropSemanticColors(
+// ---- Light theme semantic colours (same values as dark) ----
+val LightSemanticColors = DamDropSemanticColors(
     drop = DropGreen,
     rise = RiseRed,
     target = TargetAmber,
@@ -55,20 +56,21 @@ private val LightSemanticColors = DamDropSemanticColors(
     riseFill = RiseRed,
     dropText = DropGreenText,
     targetText = TargetAmberText,
-    coralText = CoralDark,
+    coralText = CoralText,
 )
 
-private val DarkSemanticColors = DamDropSemanticColors(
-    drop = DropGreenDark,
-    rise = RiseRedDark,
-    target = TargetAmberDark,
+// ---- Dark theme semantic colours (same values as light) ----
+val DarkSemanticColors = DamDropSemanticColors(
+    drop = DropGreen,
+    rise = RiseRed,
+    target = TargetAmber,
     outOfStock = OutOfStockGrey,
-    goldBadge = TargetAmberDark,
+    goldBadge = TargetAmber,
     onAccent = OnAccentFill,
     riseFill = RiseRed,
-    dropText = DropGreenDark,
-    targetText = TargetAmberDark,
-    coralText = CoralLight,
+    dropText = DropGreenText,
+    targetText = TargetAmberText,
+    coralText = CoralText,
 )
 
 val LocalDamDropSemanticColors = staticCompositionLocalOf { LightSemanticColors }
@@ -76,65 +78,54 @@ val LocalDamDropSemanticColors = staticCompositionLocalOf { LightSemanticColors 
 val MaterialTheme.damDropSemantic: DamDropSemanticColors
     @Composable get() = LocalDamDropSemanticColors.current
 
+// ---- Light theme ----
 private val LightScheme = lightColorScheme(
     primary = DeepPurple,
     onPrimary = Color.White,
-    primaryContainer = DeepPurple,
-    onPrimaryContainer = Color.White,
-    secondary = CoralOrange,
-    // Audit #3 L1: white on coral is 2.82:1 — the Add-screen confirm
-    // button fell into this trap. Deep purple on coral is 5.99:1.
-    // `onSecondary` is unused by M3 defaults (the FAB uses
-    // primaryContainer/onPrimaryContainer); text on coral fills must
-    // use damDropSemantic.onAccent instead.
-    onSecondary = OnAccentFill,
-    secondaryContainer = CoralOrange,
-    onSecondaryContainer = OnAccentFill,
-    // Audit #3 L3: TealAccent #06A59D as text is 2.77:1 on cream.
-    // TealText #00796B is 4.83:1 on cream background, 5.29:1 on surface.
-    // tertiaryContainer stays TealAccent (a fill with dark-purple text).
-    tertiary = TealText,
-    onTertiary = OnAccentFill,
-    tertiaryContainer = TealAccent,
-    onTertiaryContainer = OnAccentFill,
-    background = CreamBackground,
-    onBackground = PurpleBlackText,
-    surface = CreamSurface,
-    onSurface = PurpleBlackText,
-    surfaceVariant = CreamSurfaceVariant,
-    onSurfaceVariant = PurpleMutedText,
-    outline = CreamOutline,
+    primaryContainer = AccentLavender,
+    onPrimaryContainer = AccentText,
+    secondary = AccentLavender,
+    onSecondary = AccentText,
+    secondaryContainer = AccentLavender,
+    onSecondaryContainer = AccentText,
+    tertiary = SurfaceVariant,
+    onTertiary = PrimaryText,
+    tertiaryContainer = SurfaceVariant,
+    onTertiaryContainer = PrimaryText,
+    background = SurfaceBackground,
+    onBackground = PrimaryText,
+    surface = Surface,
+    onSurface = PrimaryText,
+    surfaceVariant = SurfaceVariant,
+    onSurfaceVariant = MutedText,
+    outline = Divider,
     error = ErrorLight,
     onError = Color.White,
 )
 
+// ---- Dark theme ----
 private val DarkScheme = darkColorScheme(
-    primary = LightPurple,
-    onPrimary = PurpleBlackText,
-    primaryContainer = DeepPurple,
-    onPrimaryContainer = Color.White,
-    secondary = CoralLight,
-    onSecondary = PurpleBlackText,
-    // Audit #3 B2: CoralLight as a dark-scheme fill is unreadable —
-    // cream text on it is 2.02:1 and the Dismiss button 1.13:1, so the
-    // clipboard banner fails in dark mode. DeepBrick with cream text
-    // is 9.06:1. Do NOT put OnAccentFill here: dark purple on DeepBrick
-    // is 1.63:1.
-    secondaryContainer = DeepBrick,
-    onSecondaryContainer = CreamText,
-    tertiary = TealLight,
-    onTertiary = OnAccentFill,
-    tertiaryContainer = TealLight,
-    onTertiaryContainer = OnAccentFill,
-    background = PlumBackground,
-    onBackground = CreamText,
-    surface = PlumSurface,
-    onSurface = CreamText,
-    surfaceVariant = PlumSurfaceVariant,
-    onSurfaceVariant = LavenderText,
-    outline = PlumOutline,
+    primary = AccentLavender,
+    onPrimary = AccentText,
+    primaryContainer = AccentLavender,
+    onPrimaryContainer = AccentText,
+    secondary = AccentLavender,
+    onSecondary = AccentText,
+    secondaryContainer = AccentLavender,
+    onSecondaryContainer = AccentText,
+    tertiary = SurfaceVariantDark,
+    onTertiary = PrimaryTextDark,
+    tertiaryContainer = SurfaceVariantDark,
+    onTertiaryContainer = PrimaryTextDark,
+    background = SurfaceDark,
+    onBackground = PrimaryTextDark,
+    surface = SurfaceDark,
+    onSurface = PrimaryTextDark,
+    surfaceVariant = SurfaceVariantDark,
+    onSurfaceVariant = MutedTextDark,
+    outline = DividerDark,
     error = ErrorDark,
-    onError = OnErrorDark,
+    onError = Color.White,
 )
 
 /** How the user wants the theme: follow the system, force light/dark, or schedule by clock time. */
@@ -164,7 +155,7 @@ fun isDarkNow(nowMinutes: Int, startMinutes: Int, endMinutes: Int): Boolean {
 }
 
 /**
- * Vibrant theme v2. Pass the stored [ThemeMode] (Settings) — changing it
+ * Orion theme. Pass the stored [ThemeMode] (Settings) — changing it
  * recomposes the whole app immediately, no restart, no white flash.
  * Persist the mode (e.g. a Prefs key) and pass it from MainActivity.
  */
